@@ -1,0 +1,767 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Administrators must exist in the secure /admins/{uid} collection
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // MIRIZ v7/v8: administradora que confirmó su
+    // identidad en el portal hace menos de 30 minutos. auth_time lo escribe Firebase en
+    // el token (segundos) y no se puede falsificar desde el navegador.
+    // Debe coincidir con ADMIN_SESSION_MINUTES en src/context/AdminSessionContext.tsx.
+    function isRecentAdmin() {
+      return isAdmin()
+        && request.auth.token.auth_time is int
+        && request.time < timestamp.value(request.auth.token.auth_time * 1000) + duration.value(30, 'm');
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // ===== MIRIZ v8 · Fase B: catálogo =====
+    // Productos visibles para todas (la tienda consulta SIEMPRE con este mismo filtro).
+    function isPublicProduct(data) {
+      return data.status in ['activo', 'sin_stock'];
+    }
+
+    // Estructura válida de un producto. Las reglas no pueden recorrer listas: el precio,
+    // las existencias y el SKU de cada variante y las filas de medidas se validan en la app.
+    function isValidProduct(productId, data) {
+      return data.keys().hasOnly(['id', 'name', 'category', 'subcategory', 'description', 'mainFabric',
+                                  'decorativeMaterials', 'basePrice', 'images', 'colorImages', 'colors', 'sizes',
+                                  'variants', 'measurements', 'asset3D', 'status', 'isFeatured',
+                                  'catalogDate', 'createdAt', 'updatedAt', 'updatedBy'])
+        && data.keys().hasAll(['id', 'name', 'category', 'subcategory', 'basePrice', 'images',
+                               'colors', 'sizes', 'variants', 'status', 'createdAt', 'updatedAt', 'updatedBy'])
+        && data.id == productId
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+        && data.category in ['Prendas', 'Bolsos de tela', 'Bisutería', 'Accesorios']
+        && data.subcategory in ['Polos', 'Tops', 'Poleras', 'Blusas', 'Chompas',
+                                'Pantalones', 'Faldas', 'Shorts',
+                                'Pequeños', 'Grandes', 'Collares', 'Gargantillas', 'Pulseras', 'Aretes',
+                                'Bolsos', 'Pinzas']
+        && data.basePrice is number && data.basePrice > 0 && data.basePrice <= 10000
+        && data.status in ['activo', 'sin_stock', 'borrador']
+        && data.images is list && data.images.size() >= 1 && data.images.size() <= 12
+        && (!('colorImages' in data) || (data.colorImages is map && data.colorImages.size() <= 20))
+        && data.colors is list && data.colors.size() >= 1 && data.colors.size() <= 20
+        && data.sizes is list && data.sizes.size() >= 1 && data.sizes.size() <= 6
+        && data.variants is list && data.variants.size() >= 1 && data.variants.size() <= 120
+        && (!('catalogDate' in data) || (data.catalogDate is string && data.catalogDate.size() <= 30))
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    // ===== MIRIZ · Modo simulación (plan Spark, sin Cloud Functions) =====
+    // La compra descuenta el stock desde la app, dentro de una transacción. Estas reglas permiten que una
+    // clienta con sesión modifique SOLO el campo `variants` de un producto visible y SOLO para BAJAR
+    // existencias: cada variante conserva todo (precio, SKU, color, talla) salvo `stock`, que nunca sube
+    // ni queda negativo. No se puede comprobar contra el pedido (las reglas no recorren listas), por eso
+    // un navegador manipulado podría bajar existencias sin comprar. Es el límite de esta versión de
+    // demostración (los pagos son simulados). Se revisan hasta 36 variantes por producto (6 colores × 6 tallas).
+    function variantOk(a, b, i) {
+      return i >= a.size()
+        || b[i] == a[i]
+        || (b[i] is map && a[i] is map
+            && b[i].keys().hasOnly(['id', 'productId', 'colorName', 'colorHex', 'size', 'price', 'stock', 'sku'])
+            && b[i].keys().toSet() == a[i].keys().toSet()
+            && b[i].get('id', null) == a[i].get('id', null)
+            && b[i].get('productId', null) == a[i].get('productId', null)
+            && b[i].get('colorName', null) == a[i].get('colorName', null)
+            && b[i].get('colorHex', null) == a[i].get('colorHex', null)
+            && b[i].get('size', null) == a[i].get('size', null)
+            && b[i].get('price', null) == a[i].get('price', null)
+            && b[i].get('sku', null) == a[i].get('sku', null)
+            && b[i].stock is int
+            && b[i].stock >= 0
+            && b[i].stock <= a[i].stock);
+    }
+
+    function isCustomerStockSale(a, b) {
+      return isSignedIn()
+        && a.status in ['activo', 'sin_stock']
+        && b.diff(a).affectedKeys().hasOnly(['variants'])
+        && a.variants is list && b.variants is list
+        && a.variants.size() <= 36
+        && b.variants.size() == a.variants.size()
+        && variantOk(a.variants, b.variants, 0) &&
+        variantOk(a.variants, b.variants, 1) &&
+        variantOk(a.variants, b.variants, 2) &&
+        variantOk(a.variants, b.variants, 3) &&
+        variantOk(a.variants, b.variants, 4) &&
+        variantOk(a.variants, b.variants, 5) &&
+        variantOk(a.variants, b.variants, 6) &&
+        variantOk(a.variants, b.variants, 7) &&
+        variantOk(a.variants, b.variants, 8) &&
+        variantOk(a.variants, b.variants, 9) &&
+        variantOk(a.variants, b.variants, 10) &&
+        variantOk(a.variants, b.variants, 11) &&
+        variantOk(a.variants, b.variants, 12) &&
+        variantOk(a.variants, b.variants, 13) &&
+        variantOk(a.variants, b.variants, 14) &&
+        variantOk(a.variants, b.variants, 15) &&
+        variantOk(a.variants, b.variants, 16) &&
+        variantOk(a.variants, b.variants, 17) &&
+        variantOk(a.variants, b.variants, 18) &&
+        variantOk(a.variants, b.variants, 19) &&
+        variantOk(a.variants, b.variants, 20) &&
+        variantOk(a.variants, b.variants, 21) &&
+        variantOk(a.variants, b.variants, 22) &&
+        variantOk(a.variants, b.variants, 23) &&
+        variantOk(a.variants, b.variants, 24) &&
+        variantOk(a.variants, b.variants, 25) &&
+        variantOk(a.variants, b.variants, 26) &&
+        variantOk(a.variants, b.variants, 27) &&
+        variantOk(a.variants, b.variants, 28) &&
+        variantOk(a.variants, b.variants, 29) &&
+        variantOk(a.variants, b.variants, 30) &&
+        variantOk(a.variants, b.variants, 31) &&
+        variantOk(a.variants, b.variants, 32) &&
+        variantOk(a.variants, b.variants, 33) &&
+        variantOk(a.variants, b.variants, 34) &&
+        variantOk(a.variants, b.variants, 35);
+    }
+
+    // Users Collection (Every new registration MUST be 'cliente')
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      
+      // User can only create their own profile with 'cliente' (or 'customer') role
+      allow create: if isOwner(userId) &&
+        request.resource.data.userId == request.auth.uid &&
+        (request.resource.data.role == "cliente" || request.resource.data.role == "customer");
+
+      // User CANNOT self-escalate role
+      allow update: if isOwner(userId) &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.createdAt == resource.data.createdAt;
+
+      // MIRIZ v8: borrar perfiles exige identidad confirmada hace < 30 min (la app no lo usa)
+      allow delete: if isRecentAdmin();
+    }
+
+    // Admins Collection (Strictly managed via Firebase Console / Backend)
+    // MIRIZ v8: desde la app, cada cuenta solo puede leer SU propio documento
+    // (/admins/{su uid}) y nadie puede listar la colección. isAdmin() sigue usando
+    // exists() sobre /admins/{request.auth.uid}, que no depende de estas reglas.
+    match /admins/{adminId} {
+      allow get: if isOwner(adminId);
+      allow list: if false;
+      allow write: if false; // Cannot be altered from client
+    }
+
+    // ===== MIRIZ v8 · Fase B: catálogo en Firestore =====
+    match /products/{productId} {
+      // Tienda: solo activos y sin stock. Borradores: solo administradoras.
+      // v8.3: isAdmin() va primero y get comprueba que el documento exista (resource != null),
+      // para que una administradora pueda consultar un ID libre al crear un producto.
+      allow get: if isAdmin() || (resource != null && isPublicProduct(resource.data));
+      allow list: if isAdmin() || isPublicProduct(resource.data);
+      allow create: if isRecentAdmin()
+        && isValidId(productId)
+        && isValidProduct(productId, request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isCustomerStockSale(resource.data, request.resource.data)
+        || (isRecentAdmin()
+          && isValidProduct(productId, request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt);
+      allow delete: if false; // se retira con estado «borrador»
+    }
+
+    // Marca de fuente del catálogo: la escribe la importación inicial SOLO al terminar y verificar.
+    match /settings/catalog {
+      allow get: if true;
+      allow create, update: if isRecentAdmin()
+        && request.resource.data.keys().hasOnly(['source', 'importedAt', 'importedBy'])
+        && request.resource.data.keys().hasAll(['source', 'importedAt', 'importedBy'])
+        && request.resource.data.source == 'firestore'
+        && request.resource.data.importedAt == request.time
+        && request.resource.data.importedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // ===== MIRIZ C1 · Pedidos =====
+    // Recorrido: pendiente → confirmado → preparacion → enviado → entregado ("cancelado" es una excepción).
+    // Montos en céntimos (enteros). Las reglas no pueden recorrer las líneas: el precio de cada línea se
+    // revalida en la app antes de crear el pedido y se vuelve a verificar al confirmarlo en el portal.
+    function isValidAddress(a) {
+      return a is map
+        && a.keys().hasOnly(['fullName', 'phone', 'department', 'province', 'district', 'addressLine', 'reference'])
+        && a.keys().hasAll(['fullName', 'phone', 'department', 'province', 'district', 'addressLine'])
+        && a.fullName is string && a.fullName.size() > 0 && a.fullName.size() <= 120
+        && a.phone is string && a.phone.size() >= 6 && a.phone.size() <= 20
+        && a.department is string && a.department.size() > 0 && a.department.size() <= 60
+        && a.province is string && a.province.size() > 0 && a.province.size() <= 60
+        && a.district is string && a.district.size() > 0 && a.district.size() <= 60
+        && a.addressLine is string && a.addressLine.size() > 0 && a.addressLine.size() <= 200
+        && (!('reference' in a) || (a.reference is string && a.reference.size() <= 200));
+    }
+
+    // ===== MIRIZ · Pedidos (flujo definitivo, modo simulación sin Blaze) =====
+    // Recorrido: confirmado → enviado → entregado ("cancelado" es una excepción antes del envío).
+    // El pedido NACE «confirmado» con el stock ya descontado (la app lo hace en una transacción).
+    // Históricos que se siguen mostrando: «pendiente» y «preparacion» (no se crean más).
+    // Montos en céntimos (enteros). Las reglas no recorren las líneas del pedido: el precio y el stock
+    // se validan en la app dentro de la transacción de compra.
+    function isValidNewOrder(orderId, d) {
+      return d.keys().hasOnly(['id', 'code', 'userId', 'customerName', 'customerEmail', 'items', 'productIds',
+                               'shippingAddress', 'shippingMethod', 'paymentMethod', 'paymentSimulated',
+                               'subtotalCents', 'shippingCents', 'totalCents', 'status', 'statusHistory',
+                               'stockApplied', 'confirmedAt', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['id', 'code', 'userId', 'customerName', 'customerEmail', 'items', 'productIds',
+                            'shippingAddress', 'shippingMethod', 'paymentMethod', 'paymentSimulated',
+                            'subtotalCents', 'shippingCents', 'totalCents', 'status', 'statusHistory',
+                            'stockApplied', 'confirmedAt', 'createdAt', 'updatedAt'])
+        && d.id == orderId
+        && d.userId == request.auth.uid
+        && d.code is string && d.code.matches('^MZ-[0-9]{8}-[A-Z0-9]{6}$')
+        && d.customerName is string && d.customerName.size() <= 120
+        && d.customerEmail is string && d.customerEmail.size() <= 200
+        && d.items is list && d.items.size() >= 1 && d.items.size() <= 30
+        && d.productIds is list && d.productIds.size() >= 1 && d.productIds.size() <= 10
+        && isValidAddress(d.shippingAddress)
+        && d.shippingMethod in ['estandar', 'express']
+        && d.paymentMethod in ['yape', 'plin', 'tarjeta']
+        && d.paymentSimulated == true
+        && d.subtotalCents is int && d.subtotalCents > 0 && d.subtotalCents <= 100000000
+        && d.shippingCents is int && d.shippingCents >= 0 && d.shippingCents <= 100000
+        && d.totalCents is int && d.totalCents == d.subtotalCents + d.shippingCents
+        && d.status == 'confirmado'
+        && d.statusHistory is list && d.statusHistory.size() == 1
+        && d.stockApplied == true
+        && d.confirmedAt == request.time
+        && d.createdAt == request.time
+        && d.updatedAt == request.time;
+    }
+
+    // La clienta solo puede CANCELAR un pedido «pendiente» HISTÓRICO, sin cambiar nada más.
+    // (Los pedidos nuevos nacen «confirmado»: se cancelan desde el portal, que devuelve el stock.)
+    function isOwnerCancel(before, after) {
+      return before.userId == request.auth.uid
+        && before.status == 'pendiente'
+        && after.status == 'cancelado'
+        && after.diff(before).affectedKeys().hasOnly(['status', 'statusHistory', 'updatedAt', 'cancelReason', 'cancelledBy'])
+        && after.statusHistory is list && after.statusHistory.size() == before.statusHistory.size() + 1
+        && after.cancelledBy == request.auth.uid
+        && after.updatedAt == request.time;
+    }
+
+    // SIMULACIÓN del seguimiento: la clienta puede avanzar SU pedido confirmado → enviado → entregado,
+    // respetando el intervalo de demostración de 5 segundos (5000 ms) entre etapas definido en
+    // SIM_SHIP_AFTER_MS y SIM_DELIVER_AFTER_MS en src/config/commerce.ts (con 1 s de margen por desfase horario).
+    function isOwnerAdvance(before, after) {
+      return before.userId == request.auth.uid
+        && before.stockApplied == true
+        && after.diff(before).affectedKeys().hasOnly(['status', 'statusHistory', 'trackingCode', 'deliveredAt', 'updatedAt'])
+        && after.statusHistory is list && after.statusHistory.size() == before.statusHistory.size() + 1
+        && after.updatedAt == request.time
+        && ((before.status == 'confirmado' && after.status == 'enviado'
+              && request.time >= before.createdAt + duration.value(4, 's'))
+            || (before.status == 'enviado' && after.status == 'entregado'
+              && after.deliveredAt == request.time
+              && request.time >= before.updatedAt + duration.value(4, 's')));
+    }
+
+    function isValidAdminTransition(from, to) {
+      return (from == 'pendiente' && to == 'cancelado')            // histórico
+        || (from == 'confirmado' && to in ['enviado', 'cancelado'])
+        || (from == 'preparacion' && to in ['enviado', 'cancelado']) // histórico
+        || (from == 'enviado' && to == 'entregado');
+    }
+
+    // La administradora (con acceso reciente) solo cambia el estado y sus datos de seguimiento:
+    // nunca las líneas, los precios, los totales ni la clienta del pedido.
+    // Cancelar un pedido con stock descontado exige marcar stockApplied = false (el portal devuelve el
+    // stock en la MISMA transacción; al ya no estar descontado, no puede devolverse dos veces).
+    function isValidAdminOrderUpdate(before, after) {
+      return after.diff(before).affectedKeys().hasOnly(['status', 'statusHistory', 'stockApplied',
+                                                        'trackingCode', 'cancelReason', 'cancelledBy',
+                                                        'deliveredAt', 'updatedAt', 'updatedBy'])
+        && isValidAdminTransition(before.status, after.status)
+        && after.statusHistory is list && after.statusHistory.size() == before.statusHistory.size() + 1
+        && after.updatedAt == request.time
+        && after.updatedBy == request.auth.uid
+        && (!(after.status in ['enviado', 'entregado']) || after.stockApplied == true)
+        && (after.status != 'cancelado' || after.stockApplied == false)
+        && (after.status == 'cancelado' || after.stockApplied == before.stockApplied)
+        && (after.status != 'entregado' || after.deliveredAt == request.time);
+    }
+
+    match /orders/{orderId} {
+      // `resource == null` permite que la compra compruebe si el ID ya existe (reintentos sin duplicar).
+      allow get: if isSignedIn()
+        && (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      // La clienta consulta filtrando por su userId; la administradora puede ver todos.
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidNewOrder(orderId, request.resource.data);
+      allow update: if isSignedIn() && (
+        isOwnerCancel(resource.data, request.resource.data)
+        || isOwnerAdvance(resource.data, request.resource.data)
+        || (isRecentAdmin() && isValidAdminOrderUpdate(resource.data, request.resource.data))
+      );
+      allow delete: if false;
+    }
+
+    // ===== MIRIZ B0 · Posventa: casos de atención, mensajes, cupo diario y reseñas =====
+    // Ningún caso ni reseña modifica pedidos ni stock. Los campos, estados y plazos coinciden con
+    // src/services/caseService.ts, src/services/reviewService.ts, src/types/postSale.ts y src/config/postSale.ts.
+    function orderDoc(orderId) {
+      return get(/databases/$(database)/documents/orders/$(orderId));
+    }
+
+    function caseDoc(caseId) {
+      return get(/databases/$(database)/documents/cases/$(caseId));
+    }
+
+    function isCaseOwner(caseId) {
+      return caseDoc(caseId).data.userId == request.auth.uid;
+    }
+
+    // Motivos y soluciones permitidos por tipo (= CASE_REASONS_BY_TYPE y CASE_SOLUTIONS_BY_TYPE)
+    function isValidCaseChoice(d) {
+      return (d.type in ['cambio', 'devolucion']
+              && d.reason in ['talla_no_queda', 'color_distinto', 'no_es_lo_esperado', 'cambio_de_opinion', 'otro']
+              && ((d.type == 'cambio' && d.requestedSolution in ['cambio_talla', 'cambio_color', 'cambio_producto'])
+                  || (d.type == 'devolucion' && d.requestedSolution == 'reembolso')))
+        || (d.type == 'problema'
+            && d.reason in ['producto_danado', 'defecto_fabricacion', 'talla_incorrecta', 'color_incorrecto',
+                            'producto_equivocado', 'entrega_incompleta', 'problema_envio', 'otro']
+            && d.requestedSolution in ['reposicion', 'cambio_talla', 'cambio_color', 'reembolso', 'reenvio',
+                                       'completar_entrega', 'otro'])
+        || (d.type == 'consulta'
+            && d.reason in ['consulta_pedido', 'consulta_producto', 'otro']
+            && d.requestedSolution in ['informacion', 'otro']);
+    }
+
+    // Cambio y devolución: pedido PROPIO, ENTREGADO, dentro de 7 días (hora del servidor), producto del pedido
+    // y un solo caso por producto y pedido (el ID es {orderId}_{productId}).
+    function isValidReturnCase(caseId, d) {
+      return d.type in ['cambio', 'devolucion']
+        ? ('orderId' in d && 'productId' in d
+           && caseId == d.orderId + '_' + d.productId
+           && orderDoc(d.orderId).data.status == 'entregado'
+           && orderDoc(d.orderId).data.deliveredAt is timestamp
+           && request.time <= orderDoc(d.orderId).data.deliveredAt + duration.value(7, 'd'))
+        : true;
+    }
+
+    function isValidNewCase(caseId, d) {
+      return isValidId(caseId)
+        && d.keys().hasOnly(['code', 'userId', 'customerName', 'customerEmail', 'type', 'orderId', 'orderCode',
+                             'productId', 'productName', 'lineIds', 'reason', 'description', 'requestedSolution',
+                             'status', 'photoCount', 'messageCount', 'createdAt', 'updatedAt', 'lastMessageAt',
+                             'lastMessageBy'])
+        && d.keys().hasAll(['code', 'userId', 'customerName', 'customerEmail', 'type', 'reason', 'description',
+                            'requestedSolution', 'status', 'photoCount', 'messageCount', 'createdAt', 'updatedAt',
+                            'lastMessageAt', 'lastMessageBy'])
+        && d.userId == request.auth.uid
+        && d.code is string && d.code.matches('^MZ-C-[0-9]{8}-[A-Z0-9]{6}$')
+        && d.customerName is string && d.customerName.size() <= 120
+        && d.customerEmail is string && d.customerEmail.size() <= 200
+        && isValidCaseChoice(d)
+        && d.description is string && d.description.size() >= 20 && d.description.size() <= 1500
+        && d.status == 'recibido'
+        && d.photoCount == 0 && d.messageCount == 0
+        && d.lastMessageBy == 'cliente'
+        && d.createdAt == request.time && d.updatedAt == request.time && d.lastMessageAt == request.time
+        && (!('lineIds' in d) || (d.lineIds is list && d.lineIds.size() <= 30))
+        && (!('productName' in d) || (d.productName is string && d.productName.size() <= 120))
+        && (!('orderCode' in d) || (d.orderCode is string && d.orderCode.size() <= 40))
+        // Solo casos de pedidos PROPIOS; cambio, devolución y problema siempre llevan pedido
+        && (!('orderId' in d) || (d.orderId is string && orderDoc(d.orderId).data.userId == request.auth.uid))
+        && (d.type == 'consulta' || 'orderId' in d)
+        // Un producto solo se menciona si pertenece a ese pedido
+        && (!('productId' in d) || ('orderId' in d && d.productId in orderDoc(d.orderId).data.productIds))
+        && isValidReturnCase(caseId, d)
+        // El cupo se actualiza en la MISMA operación: este caso debe quedar como el último del cupo,
+        // y el cupo no puede quedar ya registrado con este caso antes de la operación.
+        && getAfter(/databases/$(database)/documents/postSaleQuotas/$(request.auth.uid)).data.lastCaseId == caseId
+        && (!exists(/databases/$(database)/documents/postSaleQuotas/$(request.auth.uid))
+            || get(/databases/$(database)/documents/postSaleQuotas/$(request.auth.uid)).data.lastCaseId != caseId);
+    }
+
+    // La clienta: marcar leído, cerrar su caso o sumar un mensaje propio.
+    // El mensaje m{n} debe escribirse en la misma operación que el aumento del contador.
+    function isCustomerCaseUpdate(caseId, before, after) {
+      return before.userId == request.auth.uid
+        && after.diff(before).affectedKeys().hasOnly(['customerReadAt', 'status', 'closedBy', 'updatedAt',
+                                                      'messageCount', 'lastMessageAt', 'lastMessageBy'])
+        && (
+          after.diff(before).affectedKeys().hasOnly(['customerReadAt'])
+          || (after.status == 'cerrado' && after.closedBy == request.auth.uid && after.updatedAt == request.time
+              && after.diff(before).affectedKeys().hasOnly(['status', 'closedBy', 'updatedAt']))
+          || (before.status != 'cerrado'
+              && after.messageCount == before.messageCount + 1 && after.messageCount <= 200
+              && after.lastMessageBy == 'cliente' && after.lastMessageAt == request.time && after.updatedAt == request.time
+              && (after.status == before.status || (before.status == 'esperando_clienta' && after.status == 'en_revision'))
+              && !after.diff(before).affectedKeys().hasAny(['closedBy', 'customerReadAt'])
+              && existsAfter(/databases/$(database)/documents/cases/$(caseId)/messages/$('m' + string(after.messageCount))))
+        );
+    }
+
+    // Atención (acceso reciente de máx. 30 min): estado, nota, lectura y mensajes propios.
+    function isAdminCaseUpdate(caseId, before, after) {
+      return after.diff(before).affectedKeys().hasOnly(['status', 'resolutionNote', 'updatedAt', 'updatedBy',
+                                                        'messageCount', 'lastMessageAt', 'lastMessageBy', 'adminReadAt'])
+        && after.status in ['recibido', 'en_revision', 'esperando_clienta', 'aprobado', 'rechazado', 'resuelto', 'cerrado']
+        && (!('resolutionNote' in after) || (after.resolutionNote is string && after.resolutionNote.size() <= 1500))
+        && (after.diff(before).affectedKeys().hasOnly(['adminReadAt'])
+            || (after.updatedAt == request.time && after.updatedBy == request.auth.uid
+                && (after.messageCount == before.messageCount
+                    || (after.messageCount == before.messageCount + 1 && after.messageCount <= 200
+                        && after.lastMessageBy == 'atencion' && after.lastMessageAt == request.time
+                        && existsAfter(/databases/$(database)/documents/cases/$(caseId)/messages/$('m' + string(after.messageCount)))))));
+    }
+
+    match /cases/{caseId} {
+      allow get: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidNewCase(caseId, request.resource.data);
+      allow update: if isSignedIn() && (
+        isCustomerCaseUpdate(caseId, resource.data, request.resource.data)
+        || (isRecentAdmin() && isAdminCaseUpdate(caseId, resource.data, request.resource.data))
+      );
+      allow delete: if false;
+
+      // Mensajes: m1, m2, m3… en orden estricto. Cada mensaje se escribe junto con el contador del caso.
+      match /messages/{messageId} {
+        allow get, list: if isSignedIn() && (isCaseOwner(caseId) || isAdmin());
+        allow create: if isSignedIn()
+          && request.resource.data.keys().hasOnly(['authorRole', 'authorUid', 'text', 'photoCount', 'createdAt'])
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 1500
+          && request.resource.data.photoCount == 0
+          && request.resource.data.createdAt == request.time
+          && messageId == 'm' + string(caseDoc(caseId).data.messageCount + 1)
+          && getAfter(/databases/$(database)/documents/cases/$(caseId)).data.messageCount == caseDoc(caseId).data.messageCount + 1
+          && (
+            (request.resource.data.authorRole == 'cliente' && isCaseOwner(caseId) && caseDoc(caseId).data.status != 'cerrado')
+            || (request.resource.data.authorRole == 'atencion' && isRecentAdmin())
+          );
+        allow update, delete: if false;
+      }
+    }
+
+    // Cupo de casos: máximo 5 por clienta en cada ventana de 24 h.
+    // El documento no se puede borrar y la ventana SOLO se reinicia cuando pasaron 24 h desde su inicio.
+    match /postSaleQuotas/{quotaId} {
+      allow get: if isOwner(quotaId);
+      allow list: if false;
+      allow create: if isOwner(quotaId)
+        && request.resource.data.keys().hasOnly(['windowStart', 'casesInWindow', 'lastCaseId'])
+        && request.resource.data.windowStart == request.time
+        && request.resource.data.casesInWindow == 1
+        && request.resource.data.lastCaseId is string
+        // solo junto con el caso que lo origina
+        && existsAfter(/databases/$(database)/documents/cases/$(request.resource.data.lastCaseId));
+      allow update: if isOwner(quotaId)
+        && request.resource.data.keys().hasOnly(['windowStart', 'casesInWindow', 'lastCaseId'])
+        && request.resource.data.lastCaseId is string
+        && request.resource.data.lastCaseId != resource.data.lastCaseId
+        && existsAfter(/databases/$(database)/documents/cases/$(request.resource.data.lastCaseId))
+        && (
+          // sumar un caso dentro de la misma ventana (tope 5)
+          (request.resource.data.windowStart == resource.data.windowStart
+            && request.resource.data.casesInWindow == resource.data.casesInWindow + 1
+            && request.resource.data.casesInWindow <= 5)
+          // ventana nueva: solo si la anterior tiene más de 24 h
+          || (request.resource.data.windowStart == request.time
+              && request.resource.data.casesInWindow == 1
+              && request.time > resource.data.windowStart + duration.value(24, 'h'))
+        );
+      allow delete: if false;
+    }
+
+    // Reseñas: una por clienta y producto (ID uid_productId). Las publicadas son públicas.
+    // Solo se reseñan productos de pedidos PROPIOS en estado «entregado».
+    function isDeliveredOwnOrder(orderId, productId) {
+      return orderId is string
+        && orderDoc(orderId).data.userId == request.auth.uid
+        && orderDoc(orderId).data.status == 'entregado'
+        && productId in orderDoc(orderId).data.productIds;
+    }
+
+    function isValidReviewPhotos(d) {
+      return (!('photos' in d)
+          || (d.photos is list
+              && d.photos.size() <= 2
+              && (d.photos.size() < 1 || (d.photos[0] is string && d.photos[0].size() <= 250000))
+              && (d.photos.size() < 2 || (d.photos[1] is string && d.photos[1].size() <= 250000))))
+        && d.photoCount is int
+        && d.photoCount == ('photos' in d ? d.photos.size() : 0);
+    }
+
+    function isValidReviewContent(d) {
+      return d.rating is int && d.rating >= 1 && d.rating <= 5
+        && d.comment is string && d.comment.size() >= 10 && d.comment.size() <= 1000
+        && d.authorName is string && d.authorName.size() >= 1 && d.authorName.size() <= 40
+        && d.productName is string && d.productName.size() <= 120
+        && d.colorName is string && d.colorName.size() <= 40
+        && d.size is string && d.size.size() <= 10
+        && d.status == 'pendiente'
+        && isValidReviewPhotos(d);
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if (resource != null && resource.data.status == 'publicado')
+        || (isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || isAdmin()));
+      allow list: if resource.data.status == 'publicado'
+        || (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin()));
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'orderId', 'productId', 'productName', 'colorName', 'size',
+                                                 'authorName', 'rating', 'comment', 'photoCount', 'photos', 'status',
+                                                 'editCount', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['userId', 'orderId', 'productId', 'productName', 'colorName', 'size',
+                                                'authorName', 'rating', 'comment', 'photoCount', 'status',
+                                                'editCount', 'createdAt', 'updatedAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.productId is string
+        && reviewId == request.auth.uid + '_' + request.resource.data.productId
+        && request.resource.data.editCount == 0
+        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time
+        && isValidReviewContent(request.resource.data)
+        && isDeliveredOwnOrder(request.resource.data.orderId, request.resource.data.productId);
+      allow update: if isSignedIn() && (
+        // La clienta edita su reseña: vuelve SIEMPRE a moderación («pendiente»)
+        (resource.data.userId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['orderId', 'productName', 'colorName', 'size',
+                                                                               'authorName', 'rating', 'comment', 'photoCount', 'photos', 'status',
+                                                                               'editCount', 'updatedAt'])
+          && request.resource.data.editCount == resource.data.editCount + 1 && request.resource.data.editCount <= 20
+          && request.resource.data.updatedAt == request.time
+          && isValidReviewContent(request.resource.data)
+          && isDeliveredOwnOrder(request.resource.data.orderId, resource.data.productId))
+        // Moderación: publicar o rechazar, solo administradora con acceso reciente (máx. 30 min)
+        || (isRecentAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'moderationNote', 'moderatedAt', 'moderatedBy'])
+          && request.resource.data.status in ['publicado', 'rechazado']
+          && request.resource.data.moderatedAt == request.time
+          && request.resource.data.moderatedBy == request.auth.uid
+          && (!('moderationNote' in request.resource.data)
+              || (request.resource.data.moderationNote is string && request.resource.data.moderationNote.size() <= 300)))
+      );
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Favorites Collection (Strictly owned by request.auth.uid)
+    match /favorites/{favoriteId} {
+      // Allow get if document belongs to user or user owns the document ID namespace
+      allow get: if isSignedIn() && (
+        (resource != null && resource.data.userId == request.auth.uid) ||
+        favoriteId.matches('^' + request.auth.uid + '_.*')
+      );
+
+      // Allow list: Query must explicitly filter where userId == request.auth.uid
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      // Allow create: User can only create their own favorite document
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.productId is string &&
+        (favoriteId == request.auth.uid + '_' + request.resource.data.productId ||
+         favoriteId.matches('^' + request.auth.uid + '_.*'));
+
+      // Allow update: User can only update their own favorite document
+      allow update: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        (resource == null || resource.data.userId == request.auth.uid);
+
+      // Allow delete: Owner can delete their own favorite document
+      allow delete: if isSignedIn() && (
+        (resource != null && resource.data.userId == request.auth.uid) ||
+        favoriteId.matches('^' + request.auth.uid + '_.*')
+      );
+    }
+
+    // Shopping Carts Collection
+    match /carts/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // User Avatars Collection
+    match /avatars/{avatarId} {
+      allow get: if isSignedIn() && (avatarId == request.auth.uid || (resource != null && resource.data.userId == request.auth.uid));
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // ===== MIRIZ M1.0 · Medidas personales =====
+    // La seguridad se basa en la cuenta autenticada, en la propiedad del documento (userId),
+    // en la propiedad del avatar y en que el ID no sea el uid de OTRA cuenta registrada.
+    // No depende del formato de los uid.
+
+    // El ID es el uid de una cuenta registrada (existe /users/{id}).
+    // Las reglas de /users solo permiten crear el propio perfil y no dejan que una clienta lo borre.
+    function isAccountId(id) {
+      return exists(/databases/$(database)/documents/users/$(id));
+    }
+
+    // Registros que la cuenta autenticada puede usar: su propio uid, o un ID que NO es el uid de
+    // otra cuenta registrada (registros por avatar «avatar_…», incluidos los antiguos y los huérfanos).
+    function isUsableMeasurementsId(id) {
+      return id == request.auth.uid || !isAccountId(id);
+    }
+
+    // El avatar existe y pertenece a la cuenta autenticada.
+    function ownsAvatar(id) {
+      return exists(/databases/$(database)/documents/avatars/$(id))
+        && get(/databases/$(database)/documents/avatars/$(id)).data.userId == request.auth.uid;
+    }
+
+    // Avatar Measurements Collection (Strictly private in cm)
+    match /avatarMeasurements/{avatarId} {
+      // Leer: solo registros propios con un ID utilizable. Si no existe, solo se consulta el propio {uid}.
+      allow get: if isSignedIn() && (
+        (resource == null && avatarId == request.auth.uid) ||
+        (resource != null && resource.data.userId == request.auth.uid && isUsableMeasurementsId(avatarId))
+      );
+      // Consultas de varios documentos: cerradas. Una regla de consulta no puede revisar el ID de
+      // cada documento, así que quien ocupó el {uid} de otra cuenta podría seguir viéndolo por esa vía.
+      // La app solo lee documentos individuales: {uid} y avatarMeasurements/{id de cada avatar propio}.
+      allow list: if false;
+      // Crear: el propio {uid}, o el registro de un avatar PROPIO con ID «avatar_…» que no es una cuenta.
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid && (
+          avatarId == request.auth.uid ||
+          (avatarId.matches('^avatar_[A-Za-z0-9_-]{1,40}$') && !isAccountId(avatarId) && ownsAvatar(avatarId))
+        );
+      // Actualizar: registro propio con ID utilizable; el resultado sigue a nombre de la misma cuenta.
+      allow update: if isSignedIn() &&
+        resource.data.userId == request.auth.uid &&
+        isUsableMeasurementsId(avatarId) &&
+        request.resource.data.userId == request.auth.uid;
+      // Borrar: registro propio con ID utilizable, o el documento que ocupa el PROPIO {uid} (recuperación).
+      allow delete: if isSignedIn() && (
+        avatarId == request.auth.uid ||
+        (resource.data.userId == request.auth.uid && isUsableMeasurementsId(avatarId))
+      );
+    }
+
+    // ===== MIRIZ B0 · Libro de Reclamaciones referencial (demostración académica) =====
+    // Correlativo global en /settings/complaintBook con tope de 30 registros por 24 h.
+    // Los registros de /complaints contienen datos de prueba ingresados por la persona: solo los
+    // lee su autora (si inició sesión) o una administradora; no hay lectura pública de la colección.
+    function isValidComplaintConsumer(c) {
+      return c is map
+        && c.keys().hasOnly(['fullName', 'email', 'phone', 'addressLine'])
+        && c.keys().hasAll(['fullName', 'email', 'phone'])
+        && c.fullName is string && c.fullName.size() >= 2 && c.fullName.size() <= 120
+        && c.email is string && c.email.size() <= 200
+        && c.email.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
+        && c.phone is string && c.phone.matches('^[0-9+ ]{6,20}$')
+        && (!('addressLine' in c) || (c.addressLine is string && c.addressLine.size() <= 200));
+    }
+
+    function isValidComplaintItem(item) {
+      return item is map
+        && item.keys().hasOnly(['kind', 'description', 'amountCents', 'orderCode'])
+        && item.keys().hasAll(['kind', 'description'])
+        && item.kind in ['producto', 'servicio']
+        && item.description is string && item.description.size() >= 2 && item.description.size() <= 200
+        && (!('amountCents' in item) || (item.amountCents is int && item.amountCents >= 0 && item.amountCents <= 100000000))
+        && (!('orderCode' in item) || (item.orderCode is string && item.orderCode.matches('^MZ-[0-9]{8}-[A-Z0-9]{6}$')));
+    }
+
+    function isValidNewComplaint(complaintId, d) {
+      return isValidId(complaintId)
+        && d.keys().hasOnly(['number', 'kind', 'consumer', 'item', 'detail', 'consumerRequest',
+                             'isDemo', 'acknowledgedDemo', 'userId', 'status', 'createdAt'])
+        && d.keys().hasAll(['number', 'kind', 'consumer', 'item', 'detail', 'consumerRequest',
+                            'isDemo', 'acknowledgedDemo', 'status', 'createdAt'])
+        && d.number is int && d.number >= 1
+        && complaintId == string(d.number)
+        && d.kind in ['reclamo', 'queja']
+        && isValidComplaintConsumer(d.consumer)
+        && isValidComplaintItem(d.item)
+        && d.detail is string && d.detail.size() >= 20 && d.detail.size() <= 2000
+        && d.consumerRequest is string && d.consumerRequest.size() >= 10 && d.consumerRequest.size() <= 1000
+        && d.isDemo == true
+        && d.acknowledgedDemo == true
+        && (!('userId' in d) || (isSignedIn() && d.userId == request.auth.uid))
+        && d.status == 'registrado'
+        && d.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/settings/complaintBook).data.last == d.number
+        && ((!exists(/databases/$(database)/documents/settings/complaintBook) && d.number == 1)
+            || (exists(/databases/$(database)/documents/settings/complaintBook)
+                && d.number == get(/databases/$(database)/documents/settings/complaintBook).data.last + 1));
+    }
+
+    function isValidAdminComplaintUpdate(before, after) {
+      return after.diff(before).affectedKeys().hasOnly(['status', 'response', 'respondedAt', 'respondedBy',
+                                                        'internalNote', 'updatedAt', 'updatedBy'])
+        && after.status in ['registrado', 'en_atencion', 'respondido']
+        && after.updatedAt == request.time
+        && after.updatedBy == request.auth.uid
+        && (after.status != 'respondido'
+            || ('response' in after && after.response is string && after.response.size() >= 10))
+        && (!('response' in after)
+            || (after.response is string && after.response.size() >= 10 && after.response.size() <= 3000))
+        && (!after.diff(before).affectedKeys().hasAny(['response'])
+            || (after.respondedAt == request.time && after.respondedBy == request.auth.uid))
+        && (!('internalNote' in after)
+            || (after.internalNote is string && after.internalNote.size() <= 1000));
+    }
+
+    match /settings/complaintBook {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.resource.data.keys().hasOnly(['last', 'windowStart', 'countInWindow'])
+        && request.resource.data.keys().hasAll(['last', 'windowStart', 'countInWindow'])
+        && request.resource.data.last == 1
+        && request.resource.data.countInWindow == 1
+        && request.resource.data.windowStart == request.time
+        && !exists(/databases/$(database)/documents/complaints/1)
+        && existsAfter(/databases/$(database)/documents/complaints/1);
+      allow update: if request.resource.data.keys().hasOnly(['last', 'windowStart', 'countInWindow'])
+        && request.resource.data.keys().hasAll(['last', 'windowStart', 'countInWindow'])
+        && request.resource.data.last is int
+        && request.resource.data.last == resource.data.last + 1
+        && request.resource.data.countInWindow is int
+        && !exists(/databases/$(database)/documents/complaints/$(string(request.resource.data.last)))
+        && existsAfter(/databases/$(database)/documents/complaints/$(string(request.resource.data.last)))
+        && (
+          (request.resource.data.windowStart == resource.data.windowStart
+            && request.resource.data.countInWindow == resource.data.countInWindow + 1
+            && request.resource.data.countInWindow <= 30)
+          || (request.resource.data.windowStart == request.time
+              && request.resource.data.countInWindow == 1
+              && request.time > resource.data.windowStart + duration.value(24, 'h'))
+        );
+      allow delete: if false;
+    }
+
+    match /complaints/{complaintId} {
+      allow get: if isSignedIn() && (isAdmin() || (resource != null && resource.data.userId == request.auth.uid));
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isValidNewComplaint(complaintId, request.resource.data);
+      allow update: if isRecentAdmin() && isValidAdminComplaintUpdate(resource.data, request.resource.data);
+      allow delete: if false;
+    }
+  }
+}

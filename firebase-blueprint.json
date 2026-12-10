@@ -1,0 +1,336 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account profile with role and contact information",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Unique identifier of the user (Firebase Auth UID)"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full name of the user"
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional contact phone number"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["cliente", "customer", "admin"],
+          "description": "Access control role"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp of creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last update"
+        }
+      },
+      "required": ["userId", "fullName", "email", "role", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Privileged administrator registration",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authorized admin UID"
+        },
+        "assignedAt": {
+          "type": "string",
+          "description": "Timestamp when admin role was granted"
+        }
+      },
+      "required": ["userId", "assignedAt"]
+    },
+    "Favorite": {
+      "title": "Favorite",
+      "description": "A saved favorite product for a user",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "ID of the user who favorited the product"
+        },
+        "productId": {
+          "type": "string",
+          "description": "ID of the favorited product"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp when favorited"
+        }
+      },
+      "required": ["userId", "productId", "createdAt"]
+    },
+    "Cart": {
+      "title": "Cart",
+      "description": "User persistent shopping cart",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "ID of the user owning the cart"
+        },
+        "items": {
+          "type": "array",
+          "description": "List of cart items with product, variant, and quantity"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last cart update"
+        }
+      },
+      "required": ["userId", "items", "updatedAt"]
+    },
+    "Avatar": {
+      "title": "Avatar",
+      "description": "3D avatar configuration and preferences belonging to a user",
+      "type": "object",
+      "properties": {
+        "avatarId": {
+          "type": "string",
+          "description": "Unique avatar ID"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner user ID"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the avatar"
+        },
+        "isDefault": {
+          "type": "boolean",
+          "description": "Whether this is the primary avatar"
+        },
+        "modelReference": {
+          "type": "string",
+          "description": "GLB file reference"
+        },
+        "skinTone": {
+          "type": "string",
+          "description": "Skin tone hex or identifier"
+        },
+        "hairColor": {
+          "type": "string",
+          "description": "Hair color hex or identifier"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last update timestamp"
+        }
+      },
+      "required": ["avatarId", "userId", "name", "createdAt"]
+    },
+    "AvatarMeasurements": {
+      "title": "AvatarMeasurements",
+      "description": "Voluntary body measurements associated with a user avatar in cm",
+      "type": "object",
+      "properties": {
+        "avatarId": {
+          "type": "string",
+          "description": "Associated avatar ID"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner user ID"
+        },
+        "heightCm": {
+          "type": "number",
+          "description": "Height in cm"
+        },
+        "bustCm": {
+          "type": "number",
+          "description": "Bust circumference in cm"
+        },
+        "waistCm": {
+          "type": "number",
+          "description": "Waist circumference in cm"
+        },
+        "hipCm": {
+          "type": "number",
+          "description": "Hip circumference in cm"
+        },
+        "shoulderCm": {
+          "type": "number",
+          "description": "Shoulder width in cm"
+        },
+        "armLengthCm": {
+          "type": "number",
+          "description": "Arm length in cm"
+        },
+        "preferredSize": {
+          "type": "string",
+          "description": "Preferred clothing size"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last update timestamp"
+        }
+      },
+      "required": ["avatarId", "userId", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Simulated customer order with 3-step lifecycle (confirmado, enviado, entregado) and administrative cancellation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string", "pattern": "^MZ-[0-9]{8}-[A-Z0-9]{6}$" },
+        "userId": { "type": "string" },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerEmail": { "type": "string", "maxLength": 200 },
+        "shippingMethod": { "type": "string", "enum": ["estandar", "express"] },
+        "paymentMethod": { "type": "string", "enum": ["yape", "plin", "tarjeta"] },
+        "paymentSimulated": { "type": "boolean" },
+        "subtotalCents": { "type": "integer" },
+        "shippingCents": { "type": "integer" },
+        "totalCents": { "type": "integer" },
+        "status": { "type": "string", "enum": ["confirmado", "enviado", "entregado", "cancelado"] },
+        "stockApplied": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "code", "userId", "paymentMethod", "status", "stockApplied", "createdAt", "updatedAt"]
+    },
+    "ProductReview": {
+      "title": "ProductReview",
+      "description": "Verified customer review for a delivered product",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string", "maxLength": 120 },
+        "colorName": { "type": "string", "maxLength": 40 },
+        "size": { "type": "string", "maxLength": 10 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "photoCount": { "type": "integer" },
+        "photos": { "type": "array", "description": "Optional compressed product photo data URLs (max 2)" },
+        "status": { "type": "string", "enum": ["pendiente", "publicado", "rechazado"] },
+        "editCount": { "type": "integer" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "orderId", "productId", "productName", "colorName", "size", "authorName", "rating", "comment", "photoCount", "status", "editCount", "createdAt", "updatedAt"]
+    },
+    "SupportCase": {
+      "title": "SupportCase",
+      "description": "Post-sale support case for returns, exchanges, issues, or inquiries",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "pattern": "^MZ-C-[0-9]{8}-[A-Z0-9]{6}$" },
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["cambio", "devolucion", "problema", "consulta"] },
+        "orderId": { "type": "string" },
+        "productId": { "type": "string" },
+        "reason": { "type": "string" },
+        "description": { "type": "string", "minLength": 20, "maxLength": 1500 },
+        "requestedSolution": { "type": "string" },
+        "status": { "type": "string", "enum": ["recibido", "en_revision", "esperando_clienta", "aprobado", "rechazado", "resuelto", "cerrado"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["code", "userId", "type", "reason", "description", "requestedSolution", "status", "createdAt", "updatedAt"]
+    },
+    "ComplaintBookSettings": {
+      "title": "ComplaintBookSettings",
+      "description": "Global correlative counter and 24h rate window for the academic demo complaint book",
+      "type": "object",
+      "properties": {
+        "last": { "type": "integer" },
+        "windowStart": { "type": "string" },
+        "countInWindow": { "type": "integer" }
+      },
+      "required": ["last", "windowStart", "countInWindow"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Academic demonstration Libro de Reclamaciones entry",
+      "type": "object",
+      "properties": {
+        "number": { "type": "integer" },
+        "kind": { "type": "string", "enum": ["reclamo", "queja"] },
+        "consumer": { "type": "object" },
+        "item": { "type": "object" },
+        "detail": { "type": "string", "minLength": 20, "maxLength": 2000 },
+        "consumerRequest": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "isDemo": { "type": "boolean" },
+        "acknowledgedDemo": { "type": "boolean" },
+        "userId": { "type": "string" },
+        "status": { "type": "string", "enum": ["registrado", "en_atencion", "respondido"] },
+        "createdAt": { "type": "string" },
+        "response": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "respondedAt": { "type": "string" },
+        "respondedBy": { "type": "string" },
+        "internalNote": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": ["number", "kind", "consumer", "item", "detail", "consumerRequest", "isDemo", "acknowledgedDemo", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Individual user profile records"
+    },
+    "/admins/{adminId}": {
+      "schema": "AdminRecord",
+      "description": "Privileged administrator registration"
+    },
+    "/favorites/{favoriteId}": {
+      "schema": "Favorite",
+      "description": "User favorited products"
+    },
+    "/carts/{userId}": {
+      "schema": "Cart",
+      "description": "User shopping cart state"
+    },
+    "/avatars/{avatarId}": {
+      "schema": "Avatar",
+      "description": "User 3D avatars"
+    },
+    "/avatarMeasurements/{avatarId}": {
+      "schema": "AvatarMeasurements",
+      "description": "Private voluntary avatar measurements in cm"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Customer simulated orders"
+    },
+    "/reviews/{reviewId}": {
+      "schema": "ProductReview",
+      "description": "Verified product reviews"
+    },
+    "/cases/{caseId}": {
+      "schema": "SupportCase",
+      "description": "Post-sale support cases"
+    },
+    "/settings/complaintBook": {
+      "schema": "ComplaintBookSettings",
+      "description": "Demo complaint book correlative counter and 24h rate window"
+    },
+    "/complaints/{complaintId}": {
+      "schema": "Complaint",
+      "description": "Academic demonstration Libro de Reclamaciones entries"
+    }
+  }
+}

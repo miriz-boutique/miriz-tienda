@@ -1,0 +1,6 @@
+{
+  "name": "MIRIZ",
+  "description": "Boutique de moda femenina moderna con prendas y accesorios para diferentes estilos, ocasiones y temporadas, y probador virtual 3D con avatar personalizable. Tu estilo, en tus manos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
