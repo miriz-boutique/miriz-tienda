@@ -1,7 +1,7 @@
 import type { ClothingSize, Product, ProductVariant } from '../types/index';
 
 export const CATALOG_V2_MEDIA_BASE =
-  'https://raw.githubusercontent.com/mcabanillasc6-crypto/miriz-assets/main/products/catalogo/';
+  'https://raw.githubusercontent.com/miriz-boutique/miriz-assets/main/products/catalogo/';
 
 const img = (file: string) => `${CATALOG_V2_MEDIA_BASE}${file}`;
 

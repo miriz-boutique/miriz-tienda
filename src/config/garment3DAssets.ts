@@ -16,7 +16,7 @@ import type { Product } from '../types/index';
 
 /** Carpeta pública de prendas (misma cuenta y repositorio que el avatar oficial). */
 export const MIRIZ_GARMENTS_BASE_URL =
-  'https://raw.githubusercontent.com/mcabanillasc6-crypto/miriz-assets/main/garments';
+  'https://raw.githubusercontent.com/miriz-boutique/miriz-assets/main/garments';
 
 export interface Garment3DAsset {
   id: string;
@@ -123,7 +123,7 @@ export const isTryOnBlocked = (product?: Pick<Product, 'id' | 'category' | 'asse
 // =============================================================================================
 
 /** URL del visor estático (miriz-assets › visor/). `?v=` cambia con cada build para evitar la caché. */
-export const PROBADOR_3D_URL = 'https://mcabanillasc6-crypto.github.io/miriz-assets/visor-v3/probador.html';
+export const PROBADOR_3D_URL = 'https://miriz-boutique.github.io/miriz-assets/visor-v3/probador.html';
 export const PROBADOR_3D_BUILD = 'B51';
 
 /**

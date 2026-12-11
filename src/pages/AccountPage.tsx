@@ -333,7 +333,7 @@ const confirmDeleteAvatar = async () => {
             <div className="rounded-2xl bg-white border border-[#E9E9EC] overflow-hidden shadow-xs">
               <div className="aspect-[4/5] bg-[#EDE0D7] relative overflow-hidden">
                 <img
-                  src="https://raw.githubusercontent.com/mcabanillasc6-crypto/miriz-assets/main/site/mi-cuenta-realista.jpg"
+                  src="https://raw.githubusercontent.com/miriz-boutique/miriz-assets/main/site/mi-cuenta-realista.jpg"
                   alt="Moda Femenina MIRIZ"
                   className="w-full h-full object-cover object-[center_top]"
                   referrerPolicy="no-referrer"

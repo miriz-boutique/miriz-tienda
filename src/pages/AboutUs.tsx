@@ -49,7 +49,7 @@ export const AboutUs: React.FC = () => {
         <div className="lg:col-span-6">
           <div className="rounded-2xl overflow-hidden border border-[#E9E9EC] shadow-md bg-[#EDE0D7] aspect-[4/3]">
             <img
-              src="https://raw.githubusercontent.com/mcabanillasc6-crypto/miriz-assets/main/site/sobre-nosotras.jpg"
+              src="https://raw.githubusercontent.com/miriz-boutique/miriz-assets/main/site/sobre-nosotras.jpg"
               alt="Moda femenina MIRIZ"
               className="w-full h-full object-contain"
               referrerPolicy="no-referrer"

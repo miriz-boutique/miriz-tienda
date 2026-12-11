@@ -10,7 +10,7 @@ import type { Product } from '../types/index';
 
 /** Carpeta pública de fotos de productos (misma cuenta y repositorio que el avatar oficial). */
 export const MIRIZ_PRODUCT_MEDIA_BASE =
-  'https://raw.githubusercontent.com/mcabanillasc6-crypto/miriz-assets/main/products';
+  'https://raw.githubusercontent.com/miriz-boutique/miriz-assets/main/products';
 
 const p013 = (file: string) => `${MIRIZ_PRODUCT_MEDIA_BASE}/prod-013/${file}`;
 

@@ -92,7 +92,7 @@ export const Home: React.FC = () => {
             <div className="lg:col-span-6 relative">
               <div className="relative rounded-2xl overflow-hidden aspect-[4/3] bg-[#EDE0D7] shadow-lg border border-[#E9E9EC]">
                 <img
-                  src="https://raw.githubusercontent.com/mcabanillasc6-crypto/miriz-assets/main/site/hero-realista.jpg"
+                  src="https://raw.githubusercontent.com/miriz-boutique/miriz-assets/main/site/hero-realista.jpg"
                   alt="Moda femenina MIRIZ"
                   className="w-full h-full object-cover object-[center_top] transform hover:scale-102 transition-transform duration-700"
                   referrerPolicy="no-referrer"
@@ -138,7 +138,7 @@ export const Home: React.FC = () => {
           >
             <div className="relative aspect-[4/3] overflow-hidden bg-[#EDE0D7]">
               <img
-                src="https://raw.githubusercontent.com/mcabanillasc6-crypto/miriz-assets/main/site/coleccion-prendas.jpg"
+                src="https://raw.githubusercontent.com/miriz-boutique/miriz-assets/main/site/coleccion-prendas.jpg"
                 alt="Prendas MIRIZ"
                 className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
                 referrerPolicy="no-referrer"
@@ -165,7 +165,7 @@ export const Home: React.FC = () => {
           >
             <div className="relative aspect-[4/3] overflow-hidden bg-[#EDE0D7]">
               <img
-                src="https://raw.githubusercontent.com/mcabanillasc6-crypto/miriz-assets/main/site/coleccion-bolsos.jpg"
+                src="https://raw.githubusercontent.com/miriz-boutique/miriz-assets/main/site/coleccion-bolsos.jpg"
                 alt="Bolsos MIRIZ"
                 className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
                 referrerPolicy="no-referrer"
@@ -192,7 +192,7 @@ export const Home: React.FC = () => {
           >
             <div className="relative aspect-[4/3] overflow-hidden bg-[#EDE0D7]">
               <img
-                src="https://raw.githubusercontent.com/mcabanillasc6-crypto/miriz-assets/main/site/coleccion-aretes.jpg"
+                src="https://raw.githubusercontent.com/miriz-boutique/miriz-assets/main/site/coleccion-aretes.jpg"
                 alt="Aretes y accesorios MIRIZ"
                 className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
                 referrerPolicy="no-referrer"
@@ -312,7 +312,7 @@ export const Home: React.FC = () => {
               <div className="w-full max-w-sm bg-white/10 backdrop-blur-md rounded-xl p-5 border border-white/20 text-center space-y-4">
                 <div className="aspect-[4/3] rounded-lg bg-[#EDE0D7] overflow-hidden flex items-center justify-center border border-white/10">
                   <img
-                    src="https://raw.githubusercontent.com/mcabanillasc6-crypto/miriz-assets/main/site/banner-3d-realista.jpg"
+                    src="https://raw.githubusercontent.com/miriz-boutique/miriz-assets/main/site/banner-3d-realista.jpg"
                     alt="Previsualización de probador 3D"
                     className="w-full h-full object-cover object-[center_top]"
                     referrerPolicy="no-referrer"

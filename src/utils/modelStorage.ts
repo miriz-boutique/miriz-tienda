@@ -137,7 +137,7 @@ export const deleteAvatarModel = async (avatarId: string): Promise<void> => {
 // Por eso el avatar se aloja fuera (GitHub + jsDelivr) y la web lo descarga
 // por URL. Pegar aquí el enlace del modelo, por ejemplo:
 //   https://cdn.jsdelivr.net/gh/USUARIO/miriz-assets@v1/model.glb
-export const MIRIZ_AVATAR_URL = 'https://raw.githubusercontent.com/mcabanillasc6-crypto/miriz-assets/main/model.glb';
+export const MIRIZ_AVATAR_URL = 'https://raw.githubusercontent.com/miriz-boutique/miriz-assets/main/model.glb';
 
 // Respaldo opcional si algún día el proyecto se publica fuera de AI Studio
 export const BUNDLED_MODEL_PATH = 'models/model.glb';
