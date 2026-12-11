@@ -16,6 +16,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useNavigation } from '../context/NavigationContext';
 import { AuthModal } from '../components/AuthModal';
+import { imagesForColor } from '../config/productMedia';
 import { DEMO_PAYMENT_NOTE, PAYMENT_METHODS, SHIPPING_OPTIONS, formatSoles, paymentLabel, toCents } from '../config/commerce';
 import {
   computeTotals,
@@ -132,8 +133,8 @@ export const CheckoutPage: React.FC = () => {
   const defaultAddress: ShippingAddress = {
     fullName: '',
     phone: '',
-    department: 'Lima',
-    province: 'Lima',
+    department: '',
+    province: '',
     district: '',
     addressLine: '',
     reference: ''
@@ -229,8 +230,8 @@ export const CheckoutPage: React.FC = () => {
     setAddress((prev) => ({
       fullName: prev.fullName || a?.fullName || userProfile.fullName || '',
       phone: prev.phone || a?.phone || userProfile.phone || '',
-      department: a?.department || prev.department,
-      province: a?.province || prev.province,
+      department: prev.department || a?.department || '',
+      province: prev.province || a?.province || '',
       district: prev.district || a?.district || '',
       addressLine: prev.addressLine || a?.addressLine || '',
       reference: prev.reference || a?.reference || ''
@@ -730,6 +731,7 @@ export const CheckoutPage: React.FC = () => {
                         <input
                           id="co-dep"
                           className={f.cls}
+                          placeholder="Ej. Lima"
                           value={address.department}
                           onChange={(e) => setField('department', e.target.value)}
                           onBlur={() => touchShipping('department')}
@@ -750,6 +752,7 @@ export const CheckoutPage: React.FC = () => {
                         <input
                           id="co-prov"
                           className={f.cls}
+                          placeholder="Ej. Lima"
                           value={address.province}
                           onChange={(e) => setField('province', e.target.value)}
                           onBlur={() => touchShipping('province')}
@@ -868,23 +871,26 @@ export const CheckoutPage: React.FC = () => {
           <div className={card}>
             <h2 className="font-editorial text-xl font-semibold text-[#102B50]">Tu pedido</h2>
             <ul className="divide-y divide-gray-100">
-              {items.map((i) => (
-                <li key={i.id} className="py-3 flex gap-3">
-                  {i.product.images?.[0] ? (
-                    <img src={i.product.images[0]} alt="" className="w-14 h-14 rounded-lg object-cover flex-shrink-0 bg-gray-50" referrerPolicy="no-referrer" />
-                  ) : (
-                    <span className="w-14 h-14 rounded-lg bg-gray-100 flex-shrink-0" />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-[#102B50] truncate">{i.product.name}</div>
-                    <div className="text-[11px] text-gray-500 flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full border border-black/15" style={{ backgroundColor: i.selectedColor.hex }} />
-                      {i.selectedColor.name} · Talla {i.selectedSize} · × {i.quantity}
+              {items.map((i) => {
+                const thumb = imagesForColor(i.product, i.selectedColor?.name)?.[0] || i.product.images?.[0];
+                return (
+                  <li key={i.id} className="py-3 flex gap-3">
+                    {thumb ? (
+                      <img src={thumb} alt="" className="w-14 h-14 rounded-lg object-cover flex-shrink-0 bg-gray-50" referrerPolicy="no-referrer" />
+                    ) : (
+                      <span className="w-14 h-14 rounded-lg bg-gray-100 flex-shrink-0" />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-semibold text-[#102B50] truncate">{i.product.name}</div>
+                      <div className="text-[11px] text-gray-500 flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full border border-black/15" style={{ backgroundColor: i.selectedColor.hex }} />
+                        {i.selectedColor.name} · Talla {i.selectedSize} · × {i.quantity}
+                      </div>
                     </div>
-                  </div>
-                  <div className="font-mono text-sm text-[#102B50]">{formatSoles(toCents(i.unitPrice) * i.quantity)}</div>
-                </li>
-              ))}
+                    <div className="font-mono text-sm text-[#102B50]">{formatSoles(toCents(i.unitPrice) * i.quantity)}</div>
+                  </li>
+                );
+              })}
             </ul>
             <div className="space-y-1.5 text-xs text-gray-600 border-t border-gray-100 pt-3">
               <div className="flex justify-between"><span>Subtotal</span><span className="font-mono text-[#102B50]">{formatSoles(previewTotals.subtotalCents)}</span></div>

@@ -45,8 +45,8 @@ export const readCheckoutDraft = (uid?: string | null): CheckoutDraft | null => 
       address: {
         fullName: typeof a.fullName === 'string' ? a.fullName : '',
         phone: typeof a.phone === 'string' ? a.phone : '',
-        department: typeof a.department === 'string' ? a.department : 'Lima',
-        province: typeof a.province === 'string' ? a.province : 'Lima',
+        department: typeof a.department === 'string' ? a.department : '',
+        province: typeof a.province === 'string' ? a.province : '',
         district: typeof a.district === 'string' ? a.district : '',
         addressLine: typeof a.addressLine === 'string' ? a.addressLine : '',
         reference: typeof a.reference === 'string' ? a.reference : ''

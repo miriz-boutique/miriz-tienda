@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext';
 import { useNavigation } from '../context/NavigationContext';
 import { useAuth } from '../context/AuthContext';
 import { AuthModal } from './AuthModal';
+import { imagesForColor } from '../config/productMedia';
 
 export const CartDrawer: React.FC = () => {
   const {
@@ -98,11 +99,13 @@ export const CartDrawer: React.FC = () => {
                 </button>
               </div>
             ) : (
-              items.map((item) => (
+              items.map((item) => {
+                const thumb = imagesForColor(item.product, item.selectedColor?.name)?.[0] || item.product.images?.[0];
+                return (
                 <div key={item.id} className="py-4 flex gap-4 items-start">
                   {/* Thumbnail */}
                   <img
-                    src={item.product.images[0]}
+                    src={thumb}
                     alt={item.product.name}
                     className="w-20 h-24 object-cover rounded-md border border-[#E9E9EC] bg-white flex-shrink-0"
                     referrerPolicy="no-referrer"
@@ -172,7 +175,8 @@ export const CartDrawer: React.FC = () => {
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
 
