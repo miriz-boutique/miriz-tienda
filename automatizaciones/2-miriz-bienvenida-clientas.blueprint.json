@@ -1,0 +1,667 @@
+{
+    "name": "miriz-bienvenida-clientas",
+    "flow": [
+        {
+            "id": 1,
+            "module": "gateway:CustomWebHook",
+            "version": 1,
+            "parameters": {
+                "hook": 3023931,
+                "maxResults": 1
+            },
+            "mapper": {},
+            "metadata": {
+                "designer": {
+                    "x": 0,
+                    "y": 0
+                },
+                "setupValidation": {
+                    "result": {
+                        "valid": true,
+                        "fields": []
+                    },
+                    "version": 1,
+                    "configuration": "a49a1a4b11daa3d3"
+                },
+                "restore": {
+                    "parameters": {
+                        "hook": {
+                            "data": {
+                                "editable": "true"
+                            },
+                            "label": "miriz-clienta-registrada"
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "hook",
+                        "type": "hook:gateway-webhook",
+                        "label": "Webhook",
+                        "required": true
+                    },
+                    {
+                        "name": "maxResults",
+                        "type": "number",
+                        "label": "Maximum number of results"
+                    }
+                ],
+                "interface": [
+                    {
+                        "name": "correo",
+                        "type": "text"
+                    },
+                    {
+                        "name": "nombre",
+                        "type": "text"
+                    },
+                    {
+                        "name": "metodo",
+                        "type": "text"
+                    }
+                ]
+            }
+        },
+        {
+            "id": 2,
+            "module": "google-sheets:addRow",
+            "version": 2,
+            "parameters": {
+                "__IMTCONN__": 12147728
+            },
+            "mapper": {
+                "from": "drive",
+                "mode": "select",
+                "values": {
+                    "0": "{{formatDate(now; \"DD/MM/YYYY HH:mm\")}}",
+                    "1": "{{lower(1.correo)}}",
+                    "2": "{{1.nombre}}",
+                    "3": "{{1.metodo}}",
+                    "4": "Bienvenida enviada"
+                },
+                "sheetId": "Clientas",
+                "spreadsheetId": "/ID_DE_LA_HOJA_MIRIZ_PEDIDOS",
+                "includesHeaders": true,
+                "insertDataOption": "INSERT_ROWS",
+                "useColumnHeaders": false,
+                "valueInputOption": "USER_ENTERED",
+                "insertUnformatted": false
+            },
+            "metadata": {
+                "designer": {
+                    "x": 300,
+                    "y": 0
+                },
+                "setupValidation": {
+                    "result": {
+                        "valid": true,
+                        "fields": []
+                    },
+                    "version": 1,
+                    "configuration": "dfec545c081efbae"
+                },
+                "restore": {
+                    "expect": {
+                        "from": {
+                            "label": "My Drive"
+                        },
+                        "mode": {
+                            "label": "Search by path"
+                        },
+                        "sheetId": {
+                            "label": "Clientas"
+                        },
+                        "spreadsheetId": {
+                            "path": [
+                                "MIRIZ · Pedidos"
+                            ]
+                        },
+                        "includesHeaders": {
+                            "label": "Yes"
+                        },
+                        "insertDataOption": {
+                            "mode": "chose",
+                            "label": "Insert rows"
+                        },
+                        "useColumnHeaders": {
+                            "label": "No"
+                        },
+                        "valueInputOption": {
+                            "mode": "chose",
+                            "label": "User entered"
+                        },
+                        "insertUnformatted": {
+                            "mode": "chose"
+                        }
+                    },
+                    "parameters": {
+                        "__IMTCONN__": {
+                            "data": {
+                                "scoped": "true",
+                                "connection": "google"
+                            },
+                            "label": "MARIANNA's Google connection (correo-del-equipo@ejemplo.com)"
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "__IMTCONN__",
+                        "type": "account:google",
+                        "label": "Connection",
+                        "required": true
+                    }
+                ],
+                "expect": [
+                    {
+                        "name": "mode",
+                        "type": "select",
+                        "label": "Search Method",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                "select",
+                                "fromAll",
+                                "map"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "insertUnformatted",
+                        "type": "boolean",
+                        "label": "Unformatted",
+                        "required": true
+                    },
+                    {
+                        "name": "valueInputOption",
+                        "type": "select",
+                        "label": "Value input option",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                "USER_ENTERED",
+                                "RAW"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "insertDataOption",
+                        "type": "select",
+                        "label": "Insert data option",
+                        "validate": {
+                            "enum": [
+                                "INSERT_ROWS",
+                                "OVERWRITE"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "type": "select",
+                        "label": "Drive",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                "drive",
+                                "share",
+                                "team"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "spreadsheetId",
+                        "type": "file",
+                        "label": "Spreadsheet Name",
+                        "required": true
+                    },
+                    {
+                        "name": "sheetId",
+                        "type": "select",
+                        "label": "Sheet Name",
+                        "required": true
+                    },
+                    {
+                        "name": "includesHeaders",
+                        "type": "select",
+                        "label": "Table contains headers",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                true,
+                                false
+                            ]
+                        }
+                    },
+                    {
+                        "name": "useColumnHeaders",
+                        "type": "select",
+                        "label": "Use column headers as IDs of the columns",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                true,
+                                false
+                            ]
+                        }
+                    },
+                    {
+                        "name": "values",
+                        "spec": [
+                            {
+                                "name": "0",
+                                "type": "text",
+                                "label": "Fecha (A)"
+                            },
+                            {
+                                "name": "1",
+                                "type": "text",
+                                "label": "Correo (B)"
+                            },
+                            {
+                                "name": "2",
+                                "type": "text",
+                                "label": "Nombre (C)"
+                            },
+                            {
+                                "name": "3",
+                                "type": "text",
+                                "label": "Metodo (D)"
+                            },
+                            {
+                                "name": "4",
+                                "type": "text",
+                                "label": "Estado (E)"
+                            },
+                            {
+                                "name": "5",
+                                "type": "text",
+                                "label": "(F)"
+                            },
+                            {
+                                "name": "6",
+                                "type": "text",
+                                "label": "(G)"
+                            },
+                            {
+                                "name": "7",
+                                "type": "text",
+                                "label": "(H)"
+                            },
+                            {
+                                "name": "8",
+                                "type": "text",
+                                "label": "(I)"
+                            },
+                            {
+                                "name": "9",
+                                "type": "text",
+                                "label": "(J)"
+                            },
+                            {
+                                "name": "10",
+                                "type": "text",
+                                "label": "(K)"
+                            },
+                            {
+                                "name": "11",
+                                "type": "text",
+                                "label": "(L)"
+                            },
+                            {
+                                "name": "12",
+                                "type": "text",
+                                "label": "(M)"
+                            },
+                            {
+                                "name": "13",
+                                "type": "text",
+                                "label": "(N)"
+                            },
+                            {
+                                "name": "14",
+                                "type": "text",
+                                "label": "(O)"
+                            },
+                            {
+                                "name": "15",
+                                "type": "text",
+                                "label": "(P)"
+                            },
+                            {
+                                "name": "16",
+                                "type": "text",
+                                "label": "(Q)"
+                            },
+                            {
+                                "name": "17",
+                                "type": "text",
+                                "label": "(R)"
+                            },
+                            {
+                                "name": "18",
+                                "type": "text",
+                                "label": "(S)"
+                            },
+                            {
+                                "name": "19",
+                                "type": "text",
+                                "label": "(T)"
+                            },
+                            {
+                                "name": "20",
+                                "type": "text",
+                                "label": "(U)"
+                            },
+                            {
+                                "name": "21",
+                                "type": "text",
+                                "label": "(V)"
+                            },
+                            {
+                                "name": "22",
+                                "type": "text",
+                                "label": "(W)"
+                            },
+                            {
+                                "name": "23",
+                                "type": "text",
+                                "label": "(X)"
+                            },
+                            {
+                                "name": "24",
+                                "type": "text",
+                                "label": "(Y)"
+                            },
+                            {
+                                "name": "25",
+                                "type": "text",
+                                "label": "(Z)"
+                            }
+                        ],
+                        "type": "collection",
+                        "label": "Values in columns",
+                        "metadata": [
+                            [
+                                [
+                                    "Fecha",
+                                    "Correo",
+                                    "Nombre",
+                                    "Metodo",
+                                    "Estado"
+                                ]
+                            ]
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": 3,
+            "module": "google-email:sendAnEmail",
+            "version": 4,
+            "parameters": {
+                "__IMTCONN__": 12147992
+            },
+            "mapper": {
+                "to": [
+                    "{{1.correo}}"
+                ],
+                "subject": "¡Bienvenida a MIRIZ, {{1.nombre}}! 💙",
+                "bodyType": "collection",
+                "contents": [
+                    {
+                        "text": "<div style=\"margin:0;padding:0;background:#F3EFE8\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#F3EFE8;padding:28px 12px\"><tr><td align=\"center\"><table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:600px;width:100%;background:#FFFFFF;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#1F2937\"><tr><td align=\"center\" style=\"background:#102B50;padding:34px 24px 26px\"><div style=\"font-family:Georgia,serif;font-size:34px;letter-spacing:12px;color:#FFFFFF;padding-left:12px\">MIRIZ</div><div style=\"font-size:12px;letter-spacing:3px;color:#C9A24B;margin-top:8px\">TU ESTILO, EN TUS MANOS</div></td></tr><tr><td style=\"background:#FAF8F5;padding:34px 36px 8px\" align=\"center\"><div style=\"font-size:13px;letter-spacing:2px;color:#C9A24B;font-weight:bold\">BIENVENIDA</div><div style=\"font-family:Georgia,serif;font-size:28px;color:#102B50;margin:10px 0 12px\">Hola, {{1.nombre}}</div><div style=\"font-size:15px;line-height:24px;color:#4B5563\">Tu cuenta ya está lista. Estamos felices de tenerte en MIRIZ, la boutique donde puedes probarte la ropa en tu propio avatar 3D antes de comprar.</div></td></tr><tr><td style=\"background:#FAF8F5;padding:22px 36px 34px\" align=\"center\"><a href=\"https://miriz-boutique.github.io/miriz-tienda/\" style=\"display:inline-block;background:#102B50;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:15px;padding:14px 34px;border-radius:999px\">Explorar la tienda</a></td></tr><tr><td style=\"padding:30px 36px 6px\"><div style=\"font-family:Georgia,serif;font-size:20px;color:#102B50;margin-bottom:16px\">Qué puedes hacer en MIRIZ</div><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td width=\"52\" valign=\"top\" style=\"padding:0 0 16px\"><div style=\"width:40px;height:40px;border-radius:20px;background:#E8EEF7;text-align:center;line-height:40px;font-size:18px\">👤</div></td><td valign=\"top\" style=\"padding:0 0 16px\"><div style=\"font-weight:bold;font-size:15px;color:#102B50\">Pruébate la ropa en 3D</div><div style=\"font-size:14px;line-height:21px;color:#6B7280\">Crea tu avatar con tus medidas y mira cómo te queda cada prenda.</div></td></tr><tr><td width=\"52\" valign=\"top\" style=\"padding:0 0 16px\"><div style=\"width:40px;height:40px;border-radius:20px;background:#F6EEDC;text-align:center;line-height:40px;font-size:18px\">📏</div></td><td valign=\"top\" style=\"padding:0 0 16px\"><div style=\"font-weight:bold;font-size:15px;color:#102B50\">Elige tu talla con confianza</div><div style=\"font-size:14px;line-height:21px;color:#6B7280\">Te mostramos la holgura estimada según tus medidas.</div></td></tr><tr><td width=\"52\" valign=\"top\" style=\"padding:0 0 16px\"><div style=\"width:40px;height:40px;border-radius:20px;background:#E5F3EA;text-align:center;line-height:40px;font-size:18px\">📦</div></td><td valign=\"top\" style=\"padding:0 0 16px\"><div style=\"font-weight:bold;font-size:15px;color:#102B50\">Sigue tu pedido paso a paso</div><div style=\"font-size:14px;line-height:21px;color:#6B7280\">Desde Confirmado hasta Entregado, en Mi cuenta &gt; Mis pedidos.</div></td></tr><tr><td width=\"52\" valign=\"top\" style=\"padding:0 0 6px\"><div style=\"width:40px;height:40px;border-radius:20px;background:#FBE9EE;text-align:center;line-height:40px;font-size:18px\">💬</div></td><td valign=\"top\" style=\"padding:0 0 6px\"><div style=\"font-weight:bold;font-size:15px;color:#102B50\">Cambios y devoluciones</div><div style=\"font-size:14px;line-height:21px;color:#6B7280\">Tienes hasta 7 días después de recibir tu pedido.</div></td></tr></table></td></tr><tr><td style=\"padding:22px 36px 8px\"><div style=\"background:#FAF8F5;border-radius:12px;padding:20px 22px\"><div style=\"font-family:Georgia,serif;font-size:18px;color:#102B50;margin-bottom:12px\">Empieza en 3 pasos</div><div style=\"font-size:14px;line-height:26px;color:#374151\"><b style=\"color:#C9A24B\">1.</b> Entra a MIRIZ e inicia sesión con tu cuenta.<br><b style=\"color:#C9A24B\">2.</b> Crea tu avatar con tus medidas.<br><b style=\"color:#C9A24B\">3.</b> Elige una prenda y pruébala con &quot;Probar en mi avatar&quot;.</div></div></td></tr><tr><td align=\"center\" style=\"padding:24px 36px 30px\"><a href=\"https://miriz-boutique.github.io/miriz-tienda/\" style=\"display:inline-block;border:2px solid #102B50;color:#102B50;text-decoration:none;font-weight:bold;font-size:14px;padding:11px 28px;border-radius:999px\">Crear mi avatar 3D</a></td></tr><tr><td align=\"center\" style=\"background:#102B50;padding:24px 28px\"><div style=\"font-family:Georgia,serif;font-size:16px;color:#FFFFFF;letter-spacing:6px;padding-left:6px\">MIRIZ</div><div style=\"font-size:12px;line-height:19px;color:#C9D5E8;margin-top:10px\">¿Tienes alguna duda? Solo responde este correo y te ayudamos.<br>Gracias por elegir MIRIZ. Tu estilo, en tus manos.</div><div style=\"font-size:11px;color:#8FA3C2;margin-top:12px\">Proyecto académico · Boutique online MIRIZ</div></td></tr></table></td></tr></table></div>",
+                        "image": {}
+                    }
+                ]
+            },
+            "metadata": {
+                "designer": {
+                    "x": 600,
+                    "y": 0
+                },
+                "setupValidation": {
+                    "result": {
+                        "valid": true,
+                        "fields": []
+                    },
+                    "version": 1,
+                    "configuration": "cece969bd1bb35aa"
+                },
+                "restore": {
+                    "expect": {
+                        "cc": {
+                            "mode": "chose"
+                        },
+                        "to": {
+                            "mode": "chose",
+                            "items": [
+                                null
+                            ]
+                        },
+                        "bcc": {
+                            "mode": "chose"
+                        },
+                        "from": {
+                            "mode": "chose",
+                            "label": "Empty"
+                        },
+                        "bodyType": {
+                            "label": "Collection of contents (text, images, etc.)"
+                        },
+                        "contents": {
+                            "mode": "chose",
+                            "items": [
+                                null
+                            ]
+                        },
+                        "signature": {
+                            "mode": "edit"
+                        },
+                        "attachments": {
+                            "mode": "chose"
+                        },
+                        "emailHeaders": {
+                            "mode": "chose"
+                        }
+                    },
+                    "parameters": {
+                        "__IMTCONN__": {
+                            "data": {
+                                "scoped": "true",
+                                "connection": "google-email"
+                            },
+                            "label": "MARIANNA's Gmail connectioncorreo-del-equipo@ejemplo.com"
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "__IMTCONN__",
+                        "type": "account:google-email",
+                        "label": "Connection",
+                        "required": true
+                    }
+                ],
+                "expect": [
+                    {
+                        "name": "to",
+                        "spec": {
+                            "name": "value",
+                            "type": "email",
+                            "label": "Recipient email address",
+                            "required": true,
+                            "validate": true
+                        },
+                        "type": "array",
+                        "label": "To",
+                        "required": true
+                    },
+                    {
+                        "name": "subject",
+                        "type": "text",
+                        "label": "Subject"
+                    },
+                    {
+                        "name": "bodyType",
+                        "type": "select",
+                        "label": "Body type",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                "rawHtml",
+                                "collection"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "attachments",
+                        "spec": {
+                            "name": "value",
+                            "spec": [
+                                {
+                                    "name": "filename",
+                                    "type": "filename",
+                                    "label": "File name",
+                                    "required": true,
+                                    "semantic": "file:name"
+                                },
+                                {
+                                    "name": "data",
+                                    "type": "buffer",
+                                    "label": "Data",
+                                    "required": true,
+                                    "semantic": "file:data"
+                                }
+                            ],
+                            "type": "collection",
+                            "label": "Attachment"
+                        },
+                        "type": "array",
+                        "label": "Attachments"
+                    },
+                    {
+                        "name": "from",
+                        "type": "select",
+                        "label": "From"
+                    },
+                    {
+                        "name": "cc",
+                        "spec": {
+                            "name": "value",
+                            "type": "email",
+                            "label": "Recipient email address"
+                        },
+                        "type": "array",
+                        "label": "CC recipients"
+                    },
+                    {
+                        "name": "bcc",
+                        "spec": {
+                            "name": "value",
+                            "type": "email",
+                            "label": "Recipient email address"
+                        },
+                        "type": "array",
+                        "label": "BCC recipients"
+                    },
+                    {
+                        "name": "emailHeaders",
+                        "spec": {
+                            "name": "value",
+                            "spec": [
+                                {
+                                    "name": "key",
+                                    "type": "text",
+                                    "label": "Key",
+                                    "required": true
+                                },
+                                {
+                                    "name": "value",
+                                    "type": "text",
+                                    "label": "Value"
+                                }
+                            ],
+                            "type": "collection",
+                            "label": "Email header"
+                        },
+                        "type": "array",
+                        "label": "Additional email headers"
+                    },
+                    {
+                        "name": "contents",
+                        "spec": {
+                            "name": "value",
+                            "spec": [
+                                {
+                                    "name": "text",
+                                    "type": "text",
+                                    "label": "Text"
+                                },
+                                {
+                                    "name": "image",
+                                    "spec": [
+                                        {
+                                            "name": "filename",
+                                            "type": "filename",
+                                            "label": "File name",
+                                            "semantic": "file:name"
+                                        },
+                                        {
+                                            "name": "data",
+                                            "type": "buffer",
+                                            "label": "Data",
+                                            "semantic": "file:data"
+                                        },
+                                        {
+                                            "name": "width",
+                                            "type": "uinteger",
+                                            "label": "Width"
+                                        },
+                                        {
+                                            "name": "height",
+                                            "type": "uinteger",
+                                            "label": "Height"
+                                        }
+                                    ],
+                                    "type": "collection",
+                                    "label": "Image"
+                                }
+                            ],
+                            "type": "collection",
+                            "label": "Content"
+                        },
+                        "type": "array",
+                        "label": "Body contents"
+                    },
+                    {
+                        "name": "signature",
+                        "type": "select",
+                        "label": "Signature content"
+                    }
+                ]
+            }
+        }
+    ],
+    "metadata": {
+        "instant": true,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "autoCommitTriggerLast": true,
+            "sequential": false,
+            "slots": null,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": true,
+            "freshVariables": false
+        },
+        "designer": {
+            "orphans": []
+        },
+        "zone": "us2.make.com",
+        "notes": []
+    }
+}

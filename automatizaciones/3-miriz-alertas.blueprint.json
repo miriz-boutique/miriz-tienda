@@ -1,0 +1,734 @@
+{
+    "name": "miriz-alertas",
+    "flow": [
+        {
+            "id": 1,
+            "module": "gateway:CustomWebHook",
+            "version": 1,
+            "parameters": {
+                "hook": 3171741,
+                "maxResults": 1
+            },
+            "mapper": {},
+            "metadata": {
+                "designer": {
+                    "x": 0,
+                    "y": 0
+                },
+                "setupValidation": {
+                    "result": {
+                        "valid": true,
+                        "fields": []
+                    },
+                    "version": 1,
+                    "configuration": "43e4369c95b2c6e7"
+                },
+                "restore": {
+                    "parameters": {
+                        "hook": {
+                            "data": {
+                                "editable": "true"
+                            },
+                            "label": "miriz-alertas"
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "hook",
+                        "type": "hook:gateway-webhook",
+                        "label": "Webhook",
+                        "required": true
+                    },
+                    {
+                        "name": "maxResults",
+                        "type": "number",
+                        "label": "Maximum number of results"
+                    }
+                ],
+                "interface": [
+                    {
+                        "name": "tipo",
+                        "type": "text"
+                    },
+                    {
+                        "name": "nombre",
+                        "type": "text"
+                    },
+                    {
+                        "name": "correo",
+                        "type": "text"
+                    },
+                    {
+                        "name": "producto",
+                        "type": "text"
+                    },
+                    {
+                        "name": "variante",
+                        "type": "text"
+                    },
+                    {
+                        "name": "stock",
+                        "type": "text"
+                    },
+                    {
+                        "name": "umbral",
+                        "type": "text"
+                    },
+                    {
+                        "name": "pedido",
+                        "type": "text"
+                    },
+                    {
+                        "name": "mensaje",
+                        "type": "text"
+                    }
+                ]
+            }
+        },
+        {
+            "id": 2,
+            "module": "builtin:BasicRouter",
+            "version": 1,
+            "mapper": null,
+            "metadata": {
+                "designer": {
+                    "x": 300,
+                    "y": 0
+                }
+            },
+            "routes": [
+                {
+                    "flow": [
+                        {
+                            "id": 3,
+                            "module": "google-email:sendAnEmail",
+                            "version": 4,
+                            "parameters": {
+                                "__IMTCONN__": 12147992
+                            },
+                            "filter": {
+                                "name": "Stock bajo",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.tipo}}",
+                                            "b": "stock_bajo",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "to": [
+                                    "correo-del-equipo@ejemplo.com"
+                                ],
+                                "content": "<div style='background:#f4f1ea;padding:24px 12px;font-family:Arial,Helvetica,sans-serif'><table align='center' width='100%' style='max-width:560px;background:#ffffff;border-radius:10px'><tr><td align='center' style='background:#102B50;padding:26px 20px;color:#ffffff'><div style='font-size:28px;letter-spacing:7px;font-weight:bold'>MIRIZ</div><div style='font-size:12px;color:#E8D3A0;margin-top:6px;letter-spacing:2px'>ALERTA DE INVENTARIO</div></td></tr><tr><td style='padding:24px 26px 6px;color:#333;font-size:15px;line-height:1.5'><p style='margin:0 0 6px'><b style='color:#B3261E'>⚠️ Stock bajo</b></p><p style='margin:0'>Una prenda está por agotarse. Conviene reponerla antes de seguir vendiendo.</p></td></tr><tr><td style='padding:14px 26px 8px'><table width='100%' style='border:1px dashed #C9A24B;border-radius:8px;background:#fffdf7'><tr><td style='padding:16px'><div style='font-size:11px;color:#888;letter-spacing:1px'>PRODUCTO</div><div style='font-size:16px;font-weight:bold;color:#102B50;margin-bottom:10px'>{{1.producto}}</div><div style='font-size:11px;color:#888;letter-spacing:1px'>VARIANTE (COLOR, TALLA)</div><div style='font-size:14px;color:#222;margin-bottom:10px'>{{1.variante}}</div><table width='100%'><tr><td><div style='font-size:11px;color:#888;letter-spacing:1px'>STOCK ACTUAL</div><div style='font-size:24px;font-weight:bold;color:#B3261E'>{{1.stock}}</div></td><td align='right'><div style='font-size:11px;color:#888;letter-spacing:1px'>ALERTA DESDE</div><div style='font-size:24px;font-weight:bold;color:#102B50'>{{1.umbral}}</div></td></tr></table></td></tr></table></td></tr><tr><td style='padding:10px 26px 22px;color:#666;font-size:13px;line-height:1.5;text-align:center'>Este aviso se genera automáticamente cuando el stock de una variante baja del mínimo configurado.</td></tr><tr><td align='center' style='background:#102B50;padding:16px 20px;color:#E8D3A0;font-size:11px;line-height:1.6'>MIRIZ · Automatización interna · Proyecto académico</td></tr></table></div>",
+                                "subject": "MIRIZ · Stock bajo: {{1.producto}} ({{1.variante}})",
+                                "bodyType": "rawHtml"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 600,
+                                    "y": -300
+                                },
+                                "setupValidation": {
+                                    "result": {
+                                        "valid": true,
+                                        "fields": []
+                                    },
+                                    "version": 1,
+                                    "configuration": "5e44810dafc613cb"
+                                },
+                                "restore": {
+                                    "expect": {
+                                        "cc": {
+                                            "mode": "chose"
+                                        },
+                                        "to": {
+                                            "mode": "chose",
+                                            "items": [
+                                                null
+                                            ]
+                                        },
+                                        "bcc": {
+                                            "mode": "chose"
+                                        },
+                                        "from": {
+                                            "mode": "chose",
+                                            "label": "Empty"
+                                        },
+                                        "bodyType": {
+                                            "label": "Raw HTML"
+                                        },
+                                        "attachments": {
+                                            "mode": "chose"
+                                        },
+                                        "emailHeaders": {
+                                            "mode": "chose"
+                                        }
+                                    },
+                                    "parameters": {
+                                        "__IMTCONN__": {
+                                            "data": {
+                                                "scoped": "true",
+                                                "connection": "google-email"
+                                            },
+                                            "label": "MARIANNA's Gmail connectioncorreo-del-equipo@ejemplo.com"
+                                        }
+                                    }
+                                },
+                                "parameters": [
+                                    {
+                                        "name": "__IMTCONN__",
+                                        "type": "account:google-email",
+                                        "label": "Connection",
+                                        "required": true
+                                    }
+                                ],
+                                "expect": [
+                                    {
+                                        "name": "to",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address",
+                                            "required": true,
+                                            "validate": true
+                                        },
+                                        "type": "array",
+                                        "label": "To",
+                                        "required": true
+                                    },
+                                    {
+                                        "name": "subject",
+                                        "type": "text",
+                                        "label": "Subject"
+                                    },
+                                    {
+                                        "name": "bodyType",
+                                        "type": "select",
+                                        "label": "Body type",
+                                        "required": true,
+                                        "validate": {
+                                            "enum": [
+                                                "rawHtml",
+                                                "collection"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "name": "attachments",
+                                        "spec": {
+                                            "name": "value",
+                                            "spec": [
+                                                {
+                                                    "name": "filename",
+                                                    "type": "filename",
+                                                    "label": "File name",
+                                                    "required": true,
+                                                    "semantic": "file:name"
+                                                },
+                                                {
+                                                    "name": "data",
+                                                    "type": "buffer",
+                                                    "label": "Data",
+                                                    "required": true,
+                                                    "semantic": "file:data"
+                                                }
+                                            ],
+                                            "type": "collection",
+                                            "label": "Attachment"
+                                        },
+                                        "type": "array",
+                                        "label": "Attachments"
+                                    },
+                                    {
+                                        "name": "from",
+                                        "type": "select",
+                                        "label": "From"
+                                    },
+                                    {
+                                        "name": "cc",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address"
+                                        },
+                                        "type": "array",
+                                        "label": "CC recipients"
+                                    },
+                                    {
+                                        "name": "bcc",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address"
+                                        },
+                                        "type": "array",
+                                        "label": "BCC recipients"
+                                    },
+                                    {
+                                        "name": "emailHeaders",
+                                        "spec": {
+                                            "name": "value",
+                                            "spec": [
+                                                {
+                                                    "name": "key",
+                                                    "type": "text",
+                                                    "label": "Key",
+                                                    "required": true
+                                                },
+                                                {
+                                                    "name": "value",
+                                                    "type": "text",
+                                                    "label": "Value"
+                                                }
+                                            ],
+                                            "type": "collection",
+                                            "label": "Email header"
+                                        },
+                                        "type": "array",
+                                        "label": "Additional email headers"
+                                    },
+                                    {
+                                        "name": "content",
+                                        "type": "text",
+                                        "label": "Content"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 4,
+                            "module": "google-email:sendAnEmail",
+                            "version": 4,
+                            "parameters": {
+                                "__IMTCONN__": 12147992
+                            },
+                            "filter": {
+                                "name": "Problema",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.tipo}}",
+                                            "b": "problema",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "to": [
+                                    "correo-del-equipo@ejemplo.com"
+                                ],
+                                "content": "<div style='background:#f4f1ea;padding:24px 12px;font-family:Arial,Helvetica,sans-serif'><table align='center' width='100%' style='max-width:560px;background:#ffffff;border-radius:10px'><tr><td align='center' style='background:#102B50;padding:26px 20px;color:#ffffff'><div style='font-size:28px;letter-spacing:7px;font-weight:bold'>MIRIZ</div><div style='font-size:12px;color:#E8D3A0;margin-top:6px;letter-spacing:2px'>ATENCIÓN AL CLIENTE</div></td></tr><tr><td style='padding:24px 26px 6px;color:#333;font-size:15px;line-height:1.5'><p style='margin:0 0 6px'><b style='color:#B3261E'>⚠️ Una clienta reportó un problema</b></p><p style='margin:0'>Responde lo antes posible para resolverlo y cuidar la experiencia de compra.</p></td></tr><tr><td style='padding:14px 26px 8px'><table width='100%' style='border:1px dashed #C9A24B;border-radius:8px;background:#fffdf7'><tr><td style='padding:16px'><div style='font-size:11px;color:#888;letter-spacing:1px'>PEDIDO</div><div style='font-size:16px;font-weight:bold;color:#102B50;margin-bottom:10px'>{{1.pedido}}</div><div style='font-size:11px;color:#888;letter-spacing:1px'>CLIENTA</div><div style='font-size:14px;color:#222;margin-bottom:10px'>{{1.nombre}} · {{1.correo}}</div><div style='font-size:11px;color:#888;letter-spacing:1px'>MENSAJE</div><div style='font-size:14px;color:#222;line-height:1.5'>{{1.mensaje}}</div></td></tr></table></td></tr><tr><td align='center' style='padding:12px 26px 6px'><a href='mailto:{{1.correo}}' style='background:#102B50;color:#ffffff;text-decoration:none;padding:13px 28px;border-radius:24px;font-size:14px;font-weight:bold;display:inline-block'>Responder a la clienta</a></td></tr><tr><td style='padding:10px 26px 22px;color:#666;font-size:13px;line-height:1.5;text-align:center'>Aviso automático generado cuando una clienta pulsa “Tuve un problema”.</td></tr><tr><td align='center' style='background:#102B50;padding:16px 20px;color:#E8D3A0;font-size:11px;line-height:1.6'>MIRIZ · Automatización interna · Proyecto académico</td></tr></table></div>",
+                                "subject": "MIRIZ · Problema reportado en el pedido {{1.pedido}}",
+                                "bodyType": "rawHtml"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 600,
+                                    "y": 0
+                                },
+                                "setupValidation": {
+                                    "result": {
+                                        "valid": true,
+                                        "fields": []
+                                    },
+                                    "version": 1,
+                                    "configuration": "729bba32b266b0dc"
+                                },
+                                "restore": {
+                                    "expect": {
+                                        "cc": {
+                                            "mode": "chose"
+                                        },
+                                        "to": {
+                                            "mode": "chose",
+                                            "items": [
+                                                null
+                                            ]
+                                        },
+                                        "bcc": {
+                                            "mode": "chose"
+                                        },
+                                        "from": {
+                                            "mode": "chose",
+                                            "label": "Empty"
+                                        },
+                                        "bodyType": {
+                                            "label": "Raw HTML"
+                                        },
+                                        "attachments": {
+                                            "mode": "chose"
+                                        },
+                                        "emailHeaders": {
+                                            "mode": "chose"
+                                        }
+                                    },
+                                    "parameters": {
+                                        "__IMTCONN__": {
+                                            "data": {
+                                                "scoped": "true",
+                                                "connection": "google-email"
+                                            },
+                                            "label": "MARIANNA's Gmail connectioncorreo-del-equipo@ejemplo.com"
+                                        }
+                                    }
+                                },
+                                "parameters": [
+                                    {
+                                        "name": "__IMTCONN__",
+                                        "type": "account:google-email",
+                                        "label": "Connection",
+                                        "required": true
+                                    }
+                                ],
+                                "expect": [
+                                    {
+                                        "name": "to",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address",
+                                            "required": true,
+                                            "validate": true
+                                        },
+                                        "type": "array",
+                                        "label": "To",
+                                        "required": true
+                                    },
+                                    {
+                                        "name": "subject",
+                                        "type": "text",
+                                        "label": "Subject"
+                                    },
+                                    {
+                                        "name": "bodyType",
+                                        "type": "select",
+                                        "label": "Body type",
+                                        "required": true,
+                                        "validate": {
+                                            "enum": [
+                                                "rawHtml",
+                                                "collection"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "name": "attachments",
+                                        "spec": {
+                                            "name": "value",
+                                            "spec": [
+                                                {
+                                                    "name": "filename",
+                                                    "type": "filename",
+                                                    "label": "File name",
+                                                    "required": true,
+                                                    "semantic": "file:name"
+                                                },
+                                                {
+                                                    "name": "data",
+                                                    "type": "buffer",
+                                                    "label": "Data",
+                                                    "required": true,
+                                                    "semantic": "file:data"
+                                                }
+                                            ],
+                                            "type": "collection",
+                                            "label": "Attachment"
+                                        },
+                                        "type": "array",
+                                        "label": "Attachments"
+                                    },
+                                    {
+                                        "name": "from",
+                                        "type": "select",
+                                        "label": "From"
+                                    },
+                                    {
+                                        "name": "cc",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address"
+                                        },
+                                        "type": "array",
+                                        "label": "CC recipients"
+                                    },
+                                    {
+                                        "name": "bcc",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address"
+                                        },
+                                        "type": "array",
+                                        "label": "BCC recipients"
+                                    },
+                                    {
+                                        "name": "emailHeaders",
+                                        "spec": {
+                                            "name": "value",
+                                            "spec": [
+                                                {
+                                                    "name": "key",
+                                                    "type": "text",
+                                                    "label": "Key",
+                                                    "required": true
+                                                },
+                                                {
+                                                    "name": "value",
+                                                    "type": "text",
+                                                    "label": "Value"
+                                                }
+                                            ],
+                                            "type": "collection",
+                                            "label": "Email header"
+                                        },
+                                        "type": "array",
+                                        "label": "Additional email headers"
+                                    },
+                                    {
+                                        "name": "content",
+                                        "type": "text",
+                                        "label": "Content"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 5,
+                            "module": "google-email:sendAnEmail",
+                            "version": 4,
+                            "parameters": {
+                                "__IMTCONN__": 12147992
+                            },
+                            "filter": {
+                                "name": "Avisame",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.tipo}}",
+                                            "b": "avisame",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "to": [
+                                    "{{1.correo}}"
+                                ],
+                                "content": "<div style='background:#f4f1ea;padding:24px 12px;font-family:Arial,Helvetica,sans-serif'><table align='center' width='100%' style='max-width:560px;background:#ffffff;border-radius:10px'><tr><td align='center' style='background:#102B50;padding:26px 20px;color:#ffffff'><div style='font-size:28px;letter-spacing:7px;font-weight:bold'>MIRIZ</div><div style='font-size:12px;color:#E8D3A0;margin-top:6px;letter-spacing:2px'>YA ESTÁ DISPONIBLE</div></td></tr><tr><td style='padding:24px 26px 6px;color:#333;font-size:15px;line-height:1.5'><p style='margin:0 0 6px'>Hola <b>{{1.nombre}}</b>,</p><p style='margin:0'>¡Buenas noticias! La prenda que querías <b style='color:#102B50'>volvió a tener stock</b>. Te avisamos primero para que no se te escape.</p></td></tr><tr><td style='padding:14px 26px 8px'><table width='100%' style='border:1px dashed #C9A24B;border-radius:8px;background:#fffdf7'><tr><td style='padding:16px'><div style='font-size:11px;color:#888;letter-spacing:1px'>PRODUCTO</div><div style='font-size:16px;font-weight:bold;color:#102B50;margin-bottom:10px'>{{1.producto}}</div><div style='font-size:11px;color:#888;letter-spacing:1px'>VARIANTE (COLOR, TALLA)</div><div style='font-size:14px;color:#222'>{{1.variante}}</div></td></tr></table></td></tr><tr><td align='center' style='padding:14px 26px 6px'><a href='https://mcabanillasc6-crypto.github.io/miriz-tienda/' style='background:#102B50;color:#ffffff;text-decoration:none;padding:13px 28px;border-radius:24px;font-size:14px;font-weight:bold;display:inline-block'>Ver en la tienda</a></td></tr><tr><td style='padding:10px 26px 22px;color:#666;font-size:13px;line-height:1.5;text-align:center'>Las unidades son limitadas. Si ya no quieres recibir estos avisos, simplemente ignora este correo.</td></tr><tr><td align='center' style='background:#102B50;padding:16px 20px;color:#E8D3A0;font-size:11px;line-height:1.6'>MIRIZ · Boutique online · Proyecto académico</td></tr></table></div>",
+                                "subject": "MIRIZ · ¡{{1.producto}} ya está disponible otra vez! 💙",
+                                "bodyType": "rawHtml"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 600,
+                                    "y": 300
+                                },
+                                "setupValidation": {
+                                    "result": {
+                                        "valid": true,
+                                        "fields": []
+                                    },
+                                    "version": 1,
+                                    "configuration": "82bb12d4ea8c1b9f"
+                                },
+                                "restore": {
+                                    "expect": {
+                                        "cc": {
+                                            "mode": "chose"
+                                        },
+                                        "to": {
+                                            "mode": "chose",
+                                            "items": [
+                                                null
+                                            ]
+                                        },
+                                        "bcc": {
+                                            "mode": "chose"
+                                        },
+                                        "from": {
+                                            "mode": "chose",
+                                            "label": "Empty"
+                                        },
+                                        "bodyType": {
+                                            "label": "Raw HTML"
+                                        },
+                                        "attachments": {
+                                            "mode": "chose"
+                                        },
+                                        "emailHeaders": {
+                                            "mode": "chose"
+                                        }
+                                    },
+                                    "parameters": {
+                                        "__IMTCONN__": {
+                                            "data": {
+                                                "scoped": "true",
+                                                "connection": "google-email"
+                                            },
+                                            "label": "MARIANNA's Gmail connectioncorreo-del-equipo@ejemplo.com"
+                                        }
+                                    }
+                                },
+                                "parameters": [
+                                    {
+                                        "name": "__IMTCONN__",
+                                        "type": "account:google-email",
+                                        "label": "Connection",
+                                        "required": true
+                                    }
+                                ],
+                                "expect": [
+                                    {
+                                        "name": "to",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address",
+                                            "required": true,
+                                            "validate": true
+                                        },
+                                        "type": "array",
+                                        "label": "To",
+                                        "required": true
+                                    },
+                                    {
+                                        "name": "subject",
+                                        "type": "text",
+                                        "label": "Subject"
+                                    },
+                                    {
+                                        "name": "bodyType",
+                                        "type": "select",
+                                        "label": "Body type",
+                                        "required": true,
+                                        "validate": {
+                                            "enum": [
+                                                "rawHtml",
+                                                "collection"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "name": "attachments",
+                                        "spec": {
+                                            "name": "value",
+                                            "spec": [
+                                                {
+                                                    "name": "filename",
+                                                    "type": "filename",
+                                                    "label": "File name",
+                                                    "required": true,
+                                                    "semantic": "file:name"
+                                                },
+                                                {
+                                                    "name": "data",
+                                                    "type": "buffer",
+                                                    "label": "Data",
+                                                    "required": true,
+                                                    "semantic": "file:data"
+                                                }
+                                            ],
+                                            "type": "collection",
+                                            "label": "Attachment"
+                                        },
+                                        "type": "array",
+                                        "label": "Attachments"
+                                    },
+                                    {
+                                        "name": "from",
+                                        "type": "select",
+                                        "label": "From"
+                                    },
+                                    {
+                                        "name": "cc",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address"
+                                        },
+                                        "type": "array",
+                                        "label": "CC recipients"
+                                    },
+                                    {
+                                        "name": "bcc",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address"
+                                        },
+                                        "type": "array",
+                                        "label": "BCC recipients"
+                                    },
+                                    {
+                                        "name": "emailHeaders",
+                                        "spec": {
+                                            "name": "value",
+                                            "spec": [
+                                                {
+                                                    "name": "key",
+                                                    "type": "text",
+                                                    "label": "Key",
+                                                    "required": true
+                                                },
+                                                {
+                                                    "name": "value",
+                                                    "type": "text",
+                                                    "label": "Value"
+                                                }
+                                            ],
+                                            "type": "collection",
+                                            "label": "Email header"
+                                        },
+                                        "type": "array",
+                                        "label": "Additional email headers"
+                                    },
+                                    {
+                                        "name": "content",
+                                        "type": "text",
+                                        "label": "Content"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "metadata": {
+        "instant": true,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "autoCommitTriggerLast": true,
+            "sequential": false,
+            "slots": null,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": true,
+            "freshVariables": false
+        },
+        "designer": {
+            "orphans": []
+        },
+        "zone": "us2.make.com",
+        "notes": []
+    }
+}

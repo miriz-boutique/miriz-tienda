@@ -1,0 +1,1385 @@
+{
+    "name": "miriz-pedido-confirmado",
+    "flow": [
+        {
+            "id": 1,
+            "module": "gateway:CustomWebHook",
+            "version": 1,
+            "parameters": {
+                "hook": 3024310,
+                "maxResults": 1
+            },
+            "mapper": {},
+            "metadata": {
+                "designer": {
+                    "x": 0,
+                    "y": 0
+                },
+                "setupValidation": {
+                    "result": {
+                        "valid": true,
+                        "fields": []
+                    },
+                    "version": 1,
+                    "configuration": "53aadb52e982d63c"
+                },
+                "restore": {
+                    "parameters": {
+                        "hook": {
+                            "data": {
+                                "editable": "true"
+                            },
+                            "label": "miriz-pedido-confirmado"
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "hook",
+                        "type": "hook:gateway-webhook",
+                        "label": "Webhook",
+                        "required": true
+                    },
+                    {
+                        "name": "maxResults",
+                        "type": "number",
+                        "label": "Maximum number of results"
+                    }
+                ]
+            }
+        },
+        {
+            "id": 6,
+            "module": "builtin:BasicRouter",
+            "version": 1,
+            "filter": null,
+            "mapper": null,
+            "metadata": {
+                "designer": {
+                    "x": 300,
+                    "y": 0
+                }
+            },
+            "routes": [
+                {
+                    "flow": [
+                        {
+                            "id": 2,
+                            "module": "google-sheets:addRow",
+                            "version": 2,
+                            "parameters": {
+                                "__IMTCONN__": 12147728
+                            },
+                            "filter": {
+                                "name": "Confirmado",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.estado}}",
+                                            "b": "Confirmado",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "from": "drive",
+                                "mode": "select",
+                                "values": {
+                                    "0": "{{formatDate(now; \"DD/MM/YYYY HH:mm\")}}",
+                                    "1": "{{1.pedido}}",
+                                    "2": "{{lower(1.correo)}}",
+                                    "3": "{{1.nombre}}",
+                                    "4": "{{1.productos}}",
+                                    "5": "{{1.prendas}}",
+                                    "6": "{{1.total}}",
+                                    "7": "{{1.envio}}",
+                                    "8": "{{1.pago}}",
+                                    "9": "{{1.estado}}"
+                                },
+                                "sheetId": "Pedidos",
+                                "spreadsheetId": "/ID_DE_LA_HOJA_MIRIZ_PEDIDOS",
+                                "includesHeaders": true,
+                                "insertDataOption": "INSERT_ROWS",
+                                "useColumnHeaders": false,
+                                "valueInputOption": "USER_ENTERED",
+                                "insertUnformatted": false
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 600,
+                                    "y": -300
+                                },
+                                "setupValidation": {
+                                    "result": {
+                                        "valid": true,
+                                        "fields": []
+                                    },
+                                    "version": 1,
+                                    "configuration": "73f877b776d2e40f"
+                                },
+                                "restore": {
+                                    "expect": {
+                                        "from": {
+                                            "label": "My Drive"
+                                        },
+                                        "mode": {
+                                            "label": "Search by path"
+                                        },
+                                        "sheetId": {
+                                            "label": "Pedidos"
+                                        },
+                                        "spreadsheetId": {
+                                            "path": [
+                                                "MIRIZ · Pedidos"
+                                            ]
+                                        },
+                                        "includesHeaders": {
+                                            "label": "Yes"
+                                        },
+                                        "insertDataOption": {
+                                            "mode": "chose",
+                                            "label": "Insert rows"
+                                        },
+                                        "useColumnHeaders": {
+                                            "label": "No"
+                                        },
+                                        "valueInputOption": {
+                                            "mode": "chose",
+                                            "label": "User entered"
+                                        },
+                                        "insertUnformatted": {
+                                            "mode": "chose"
+                                        }
+                                    },
+                                    "parameters": {
+                                        "__IMTCONN__": {
+                                            "data": {
+                                                "scoped": "true",
+                                                "connection": "google"
+                                            },
+                                            "label": "MARIANNA's Google connection (correo-del-equipo@ejemplo.com)"
+                                        }
+                                    }
+                                },
+                                "parameters": [
+                                    {
+                                        "name": "__IMTCONN__",
+                                        "type": "account:google",
+                                        "label": "Connection",
+                                        "required": true
+                                    }
+                                ],
+                                "expect": [
+                                    {
+                                        "name": "mode",
+                                        "type": "select",
+                                        "label": "Search Method",
+                                        "required": true,
+                                        "validate": {
+                                            "enum": [
+                                                "select",
+                                                "fromAll",
+                                                "map"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "name": "insertUnformatted",
+                                        "type": "boolean",
+                                        "label": "Unformatted",
+                                        "required": true
+                                    },
+                                    {
+                                        "name": "valueInputOption",
+                                        "type": "select",
+                                        "label": "Value input option",
+                                        "required": true,
+                                        "validate": {
+                                            "enum": [
+                                                "USER_ENTERED",
+                                                "RAW"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "name": "insertDataOption",
+                                        "type": "select",
+                                        "label": "Insert data option",
+                                        "validate": {
+                                            "enum": [
+                                                "INSERT_ROWS",
+                                                "OVERWRITE"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "name": "from",
+                                        "type": "select",
+                                        "label": "Drive",
+                                        "required": true,
+                                        "validate": {
+                                            "enum": [
+                                                "drive",
+                                                "share",
+                                                "team"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "name": "spreadsheetId",
+                                        "type": "file",
+                                        "label": "Spreadsheet Name",
+                                        "required": true
+                                    },
+                                    {
+                                        "name": "sheetId",
+                                        "type": "select",
+                                        "label": "Sheet Name",
+                                        "required": true
+                                    },
+                                    {
+                                        "name": "includesHeaders",
+                                        "type": "select",
+                                        "label": "Table contains headers",
+                                        "required": true,
+                                        "validate": {
+                                            "enum": [
+                                                true,
+                                                false
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "name": "useColumnHeaders",
+                                        "type": "select",
+                                        "label": "Use column headers as IDs of the columns",
+                                        "required": true,
+                                        "validate": {
+                                            "enum": [
+                                                true,
+                                                false
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "name": "values",
+                                        "spec": [
+                                            {
+                                                "name": "0",
+                                                "type": "text",
+                                                "label": "Fecha (A)"
+                                            },
+                                            {
+                                                "name": "1",
+                                                "type": "text",
+                                                "label": "Pedido (B)"
+                                            },
+                                            {
+                                                "name": "2",
+                                                "type": "text",
+                                                "label": "Correo (C)"
+                                            },
+                                            {
+                                                "name": "3",
+                                                "type": "text",
+                                                "label": "Nombre (D)"
+                                            },
+                                            {
+                                                "name": "4",
+                                                "type": "text",
+                                                "label": "Productos (E)"
+                                            },
+                                            {
+                                                "name": "5",
+                                                "type": "text",
+                                                "label": "Prendas (F)"
+                                            },
+                                            {
+                                                "name": "6",
+                                                "type": "text",
+                                                "label": "Total (G)"
+                                            },
+                                            {
+                                                "name": "7",
+                                                "type": "text",
+                                                "label": "Envio (H)"
+                                            },
+                                            {
+                                                "name": "8",
+                                                "type": "text",
+                                                "label": "Pago (I)"
+                                            },
+                                            {
+                                                "name": "9",
+                                                "type": "text",
+                                                "label": "Estado (J)"
+                                            },
+                                            {
+                                                "name": "10",
+                                                "type": "text",
+                                                "label": "(K)"
+                                            },
+                                            {
+                                                "name": "11",
+                                                "type": "text",
+                                                "label": "(L)"
+                                            },
+                                            {
+                                                "name": "12",
+                                                "type": "text",
+                                                "label": "(M)"
+                                            },
+                                            {
+                                                "name": "13",
+                                                "type": "text",
+                                                "label": "(N)"
+                                            },
+                                            {
+                                                "name": "14",
+                                                "type": "text",
+                                                "label": "(O)"
+                                            },
+                                            {
+                                                "name": "15",
+                                                "type": "text",
+                                                "label": "(P)"
+                                            },
+                                            {
+                                                "name": "16",
+                                                "type": "text",
+                                                "label": "(Q)"
+                                            },
+                                            {
+                                                "name": "17",
+                                                "type": "text",
+                                                "label": "(R)"
+                                            },
+                                            {
+                                                "name": "18",
+                                                "type": "text",
+                                                "label": "(S)"
+                                            },
+                                            {
+                                                "name": "19",
+                                                "type": "text",
+                                                "label": "(T)"
+                                            },
+                                            {
+                                                "name": "20",
+                                                "type": "text",
+                                                "label": "(U)"
+                                            },
+                                            {
+                                                "name": "21",
+                                                "type": "text",
+                                                "label": "(V)"
+                                            },
+                                            {
+                                                "name": "22",
+                                                "type": "text",
+                                                "label": "(W)"
+                                            },
+                                            {
+                                                "name": "23",
+                                                "type": "text",
+                                                "label": "(X)"
+                                            },
+                                            {
+                                                "name": "24",
+                                                "type": "text",
+                                                "label": "(Y)"
+                                            },
+                                            {
+                                                "name": "25",
+                                                "type": "text",
+                                                "label": "(Z)"
+                                            }
+                                        ],
+                                        "type": "collection",
+                                        "label": "Values in columns",
+                                        "metadata": [
+                                            [
+                                                [
+                                                    "Fecha",
+                                                    "Pedido",
+                                                    "Correo",
+                                                    "Nombre",
+                                                    "Productos",
+                                                    "Prendas",
+                                                    "Total",
+                                                    "Envio",
+                                                    "Pago",
+                                                    "Estado"
+                                                ]
+                                            ]
+                                        ]
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "id": 3,
+                            "module": "builtin:BasicRouter",
+                            "version": 1,
+                            "mapper": null,
+                            "metadata": {
+                                "designer": {
+                                    "x": 900,
+                                    "y": 0
+                                }
+                            },
+                            "routes": [
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 4,
+                                            "module": "google-email:sendAnEmail",
+                                            "version": 4,
+                                            "parameters": {
+                                                "__IMTCONN__": 12147992
+                                            },
+                                            "mapper": {
+                                                "to": [
+                                                    "{{1.correo}}"
+                                                ],
+                                                "subject": "MIRIZ · Tu pedido {{1.pedido}} está confirmado ✨",
+                                                "bodyType": "collection",
+                                                "contents": [
+                                                    {
+                                                        "text": "<div style='background:#f4f1ea;padding:24px 12px;font-family:Arial,Helvetica,sans-serif'><table align='center' width='100%' style='max-width:560px;background:#ffffff;border-radius:10px'><tr><td align='center' style='background:#102B50;padding:26px 20px;color:#ffffff'><div style='font-size:28px;letter-spacing:7px;font-weight:bold'>MIRIZ</div><div style='font-size:12px;color:#E8D3A0;margin-top:6px;letter-spacing:2px'>COMPROBANTE DE PEDIDO</div></td></tr><tr><td style='padding:24px 26px 6px;color:#333;font-size:15px;line-height:1.5'><p style='margin:0 0 6px'>Hola <b>{{1.nombre}}</b>,</p><p style='margin:0'>¡Gracias por tu compra! Tu pedido está <b style='color:#102B50'>confirmado</b>. Aquí tienes el detalle:</p></td></tr><tr><td style='padding:14px 26px'><table width='100%'><tr><td align='center' style='font-size:12px;color:#102B50;font-weight:bold'>● Confirmado</td><td align='center' style='font-size:12px;color:#aaaaaa'>○ Enviado</td><td align='center' style='font-size:12px;color:#aaaaaa'>○ Entregado</td></tr></table></td></tr><tr><td style='padding:0 26px 8px'><table width='100%' style='border:1px dashed #C9A24B;border-radius:8px;background:#fffdf7'><tr><td style='padding:16px'><table width='100%'><tr><td style='font-size:11px;color:#888;letter-spacing:1px'>N° DE PEDIDO</td><td align='right' style='font-size:11px;color:#888;letter-spacing:1px'>FECHA</td></tr><tr><td style='font-size:16px;font-weight:bold;color:#102B50'>{{1.pedido}}</td><td align='right' style='font-size:13px;color:#333'>{{formatDate(now; \"DD/MM/YYYY HH:mm\"; \"America/Lima\")}}</td></tr></table><div style='margin:12px 0;border-top:1px solid #eadfc4'></div><div style='font-size:11px;color:#888;letter-spacing:1px'>CLIENTE</div><div style='font-size:14px;color:#333'>{{1.nombre}} · {{1.correo}}</div><div style='margin:12px 0;border-top:1px solid #eadfc4'></div><div style='font-size:11px;color:#888;letter-spacing:1px;margin-bottom:4px'>DETALLE DE PRODUCTOS</div><table width='100%'><tr><td style='padding:8px 0;border-bottom:1px solid #f0e8d2;font-size:14px;color:#222'>{{replace(1.productos; \"; \"; \"</td></tr><tr><td style='padding:8px 0;border-bottom:1px solid #f0e8d2;font-size:14px;color:#222'>\")}}</td></tr></table><table width='100%' style='margin-top:10px;font-size:14px;color:#333'><tr><td style='padding:3px 0'>Prendas</td><td align='right'>{{1.prendas}}</td></tr><tr><td style='padding:3px 0'>Envío</td><td align='right'>{{1.envio}}</td></tr><tr><td style='padding:3px 0'>Método de pago</td><td align='right'>{{1.pago}}</td></tr><tr><td style='padding:10px 0 0;border-top:2px solid #102B50;font-weight:bold;font-size:16px;color:#102B50'>TOTAL</td><td align='right' style='padding:10px 0 0;border-top:2px solid #102B50;font-weight:bold;font-size:18px;color:#102B50'>S/ {{1.total}}</td></tr></table></td></tr></table></td></tr><tr><td align='center' style='padding:14px 26px 6px'><a href='https://miriz-boutique.github.io/miriz-tienda/?ir=pedidos' style='background:#102B50;color:#ffffff;text-decoration:none;padding:13px 28px;border-radius:24px;font-size:14px;font-weight:bold;display:inline-block'>Ver mi pedido</a></td></tr><tr><td style='padding:10px 26px 22px;color:#666;font-size:13px;line-height:1.5;text-align:center'>Te avisaremos por correo cuando tu pedido sea <b>enviado</b> y cuando sea <b>entregado</b>.</td></tr><tr><td align='center' style='background:#102B50;padding:16px 20px;color:#E8D3A0;font-size:11px;line-height:1.6'>MIRIZ · Boutique online · Proyecto académico<br>Este correo es un resumen de tu pedido y no constituye comprobante de pago SUNAT.</td></tr></table></div>",
+                                                        "image": {}
+                                                    }
+                                                ]
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1200,
+                                                    "y": -150
+                                                },
+                                                "setupValidation": {
+                                                    "result": {
+                                                        "valid": true,
+                                                        "fields": []
+                                                    },
+                                                    "version": 1,
+                                                    "configuration": "e1e5970b1c98a6b4"
+                                                },
+                                                "restore": {
+                                                    "expect": {
+                                                        "cc": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "to": {
+                                                            "mode": "chose",
+                                                            "items": [
+                                                                null
+                                                            ]
+                                                        },
+                                                        "bcc": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "from": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "bodyType": {
+                                                            "label": "Collection of contents (text, images, etc.)"
+                                                        },
+                                                        "contents": {
+                                                            "mode": "chose",
+                                                            "items": [
+                                                                null
+                                                            ]
+                                                        },
+                                                        "signature": {
+                                                            "mode": "edit"
+                                                        },
+                                                        "attachments": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "emailHeaders": {
+                                                            "mode": "chose"
+                                                        }
+                                                    },
+                                                    "parameters": {
+                                                        "__IMTCONN__": {
+                                                            "data": {
+                                                                "scoped": "true",
+                                                                "connection": "google-email"
+                                                            },
+                                                            "label": "MARIANNA's Gmail connectioncorreo-del-equipo@ejemplo.com"
+                                                        }
+                                                    }
+                                                },
+                                                "parameters": [
+                                                    {
+                                                        "name": "__IMTCONN__",
+                                                        "type": "account:google-email",
+                                                        "label": "Connection",
+                                                        "required": true
+                                                    }
+                                                ],
+                                                "expect": [
+                                                    {
+                                                        "name": "to",
+                                                        "spec": {
+                                                            "name": "value",
+                                                            "type": "email",
+                                                            "label": "Recipient email address",
+                                                            "required": true,
+                                                            "validate": true
+                                                        },
+                                                        "type": "array",
+                                                        "label": "To",
+                                                        "required": true
+                                                    },
+                                                    {
+                                                        "name": "subject",
+                                                        "type": "text",
+                                                        "label": "Subject"
+                                                    },
+                                                    {
+                                                        "name": "bodyType",
+                                                        "type": "select",
+                                                        "label": "Body type",
+                                                        "required": true,
+                                                        "validate": {
+                                                            "enum": [
+                                                                "rawHtml",
+                                                                "collection"
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "name": "attachments",
+                                                        "spec": {
+                                                            "name": "value",
+                                                            "spec": [
+                                                                {
+                                                                    "name": "filename",
+                                                                    "type": "filename",
+                                                                    "label": "File name",
+                                                                    "required": true,
+                                                                    "semantic": "file:name"
+                                                                },
+                                                                {
+                                                                    "name": "data",
+                                                                    "type": "buffer",
+                                                                    "label": "Data",
+                                                                    "required": true,
+                                                                    "semantic": "file:data"
+                                                                }
+                                                            ],
+                                                            "type": "collection",
+                                                            "label": "Attachment"
+                                                        },
+                                                        "type": "array",
+                                                        "label": "Attachments"
+                                                    },
+                                                    {
+                                                        "name": "from",
+                                                        "type": "select",
+                                                        "label": "From"
+                                                    },
+                                                    {
+                                                        "name": "cc",
+                                                        "spec": {
+                                                            "name": "value",
+                                                            "type": "email",
+                                                            "label": "Recipient email address"
+                                                        },
+                                                        "type": "array",
+                                                        "label": "CC recipients"
+                                                    },
+                                                    {
+                                                        "name": "bcc",
+                                                        "spec": {
+                                                            "name": "value",
+                                                            "type": "email",
+                                                            "label": "Recipient email address"
+                                                        },
+                                                        "type": "array",
+                                                        "label": "BCC recipients"
+                                                    },
+                                                    {
+                                                        "name": "emailHeaders",
+                                                        "spec": {
+                                                            "name": "value",
+                                                            "spec": [
+                                                                {
+                                                                    "name": "key",
+                                                                    "type": "text",
+                                                                    "label": "Key",
+                                                                    "required": true
+                                                                },
+                                                                {
+                                                                    "name": "value",
+                                                                    "type": "text",
+                                                                    "label": "Value"
+                                                                }
+                                                            ],
+                                                            "type": "collection",
+                                                            "label": "Email header"
+                                                        },
+                                                        "type": "array",
+                                                        "label": "Additional email headers"
+                                                    },
+                                                    {
+                                                        "name": "contents",
+                                                        "spec": {
+                                                            "name": "value",
+                                                            "spec": [
+                                                                {
+                                                                    "name": "text",
+                                                                    "type": "text",
+                                                                    "label": "Text"
+                                                                },
+                                                                {
+                                                                    "name": "image",
+                                                                    "spec": [
+                                                                        {
+                                                                            "name": "filename",
+                                                                            "type": "filename",
+                                                                            "label": "File name",
+                                                                            "semantic": "file:name"
+                                                                        },
+                                                                        {
+                                                                            "name": "data",
+                                                                            "type": "buffer",
+                                                                            "label": "Data",
+                                                                            "semantic": "file:data"
+                                                                        },
+                                                                        {
+                                                                            "name": "width",
+                                                                            "type": "uinteger",
+                                                                            "label": "Width"
+                                                                        },
+                                                                        {
+                                                                            "name": "height",
+                                                                            "type": "uinteger",
+                                                                            "label": "Height"
+                                                                        }
+                                                                    ],
+                                                                    "type": "collection",
+                                                                    "label": "Image"
+                                                                }
+                                                            ],
+                                                            "type": "collection",
+                                                            "label": "Content"
+                                                        },
+                                                        "type": "array",
+                                                        "label": "Body contents"
+                                                    },
+                                                    {
+                                                        "name": "signature",
+                                                        "type": "select",
+                                                        "label": "Signature content"
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 5,
+                                            "module": "google-email:sendAnEmail",
+                                            "version": 4,
+                                            "parameters": {
+                                                "__IMTCONN__": 12147992
+                                            },
+                                            "filter": {
+                                                "name": "Aviso al equipo (prioridad si es grande)",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{1.total}}",
+                                                            "b": "0",
+                                                            "o": "number:greaterorequal"
+                                                        }
+                                                    ],
+                                                    [
+                                                        {
+                                                            "a": "{{1.prendas}}",
+                                                            "b": "3",
+                                                            "o": "number:greaterorequal"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "to": [
+                                                    "correo-del-equipo@ejemplo.com"
+                                                ],
+                                                "subject": "MIRIZ · Nuevo pedido {{1.pedido}} · {{1.total}} soles · {{1.prendas}} prendas",
+                                                "bodyType": "collection",
+                                                "contents": [
+                                                    {
+                                                        "text": "Nuevo pedido confirmado en MIRIZ.\n\nPedido: {{1.pedido}}\nCliente: {{1.nombre}} ({{1.correo}})\nProductos: {{1.productos}}\nPrendas: {{1.prendas}}\nTotal: {{1.total}} soles\nEnvío: {{1.envio}}\nPago: {{1.pago}}\n\nPrioridad: ALTA si el total es de 200 soles o más, o si son 3 o más prendas; NORMAL en los demás casos.\n\nSiguiente paso: abrir el panel de pedidos en la tienda y preparar el envío.",
+                                                        "image": {}
+                                                    }
+                                                ]
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1200,
+                                                    "y": 150
+                                                },
+                                                "setupValidation": {
+                                                    "result": {
+                                                        "valid": true,
+                                                        "fields": []
+                                                    },
+                                                    "version": 1,
+                                                    "configuration": "954d99e1975f4efd"
+                                                },
+                                                "restore": {
+                                                    "expect": {
+                                                        "cc": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "to": {
+                                                            "mode": "chose",
+                                                            "items": [
+                                                                null
+                                                            ]
+                                                        },
+                                                        "bcc": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "from": {
+                                                            "mode": "chose",
+                                                            "label": "Empty"
+                                                        },
+                                                        "bodyType": {
+                                                            "label": "Collection of contents (text, images, etc.)"
+                                                        },
+                                                        "contents": {
+                                                            "mode": "chose",
+                                                            "items": [
+                                                                null
+                                                            ]
+                                                        },
+                                                        "signature": {
+                                                            "mode": "edit"
+                                                        },
+                                                        "attachments": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "emailHeaders": {
+                                                            "mode": "chose"
+                                                        }
+                                                    },
+                                                    "parameters": {
+                                                        "__IMTCONN__": {
+                                                            "data": {
+                                                                "scoped": "true",
+                                                                "connection": "google-email"
+                                                            },
+                                                            "label": "MARIANNA's Gmail connectioncorreo-del-equipo@ejemplo.com"
+                                                        }
+                                                    }
+                                                },
+                                                "parameters": [
+                                                    {
+                                                        "name": "__IMTCONN__",
+                                                        "type": "account:google-email",
+                                                        "label": "Connection",
+                                                        "required": true
+                                                    }
+                                                ],
+                                                "expect": [
+                                                    {
+                                                        "name": "to",
+                                                        "spec": {
+                                                            "name": "value",
+                                                            "type": "email",
+                                                            "label": "Recipient email address",
+                                                            "required": true,
+                                                            "validate": true
+                                                        },
+                                                        "type": "array",
+                                                        "label": "To",
+                                                        "required": true
+                                                    },
+                                                    {
+                                                        "name": "subject",
+                                                        "type": "text",
+                                                        "label": "Subject"
+                                                    },
+                                                    {
+                                                        "name": "bodyType",
+                                                        "type": "select",
+                                                        "label": "Body type",
+                                                        "required": true,
+                                                        "validate": {
+                                                            "enum": [
+                                                                "rawHtml",
+                                                                "collection"
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "name": "attachments",
+                                                        "spec": {
+                                                            "name": "value",
+                                                            "spec": [
+                                                                {
+                                                                    "name": "filename",
+                                                                    "type": "filename",
+                                                                    "label": "File name",
+                                                                    "required": true,
+                                                                    "semantic": "file:name"
+                                                                },
+                                                                {
+                                                                    "name": "data",
+                                                                    "type": "buffer",
+                                                                    "label": "Data",
+                                                                    "required": true,
+                                                                    "semantic": "file:data"
+                                                                }
+                                                            ],
+                                                            "type": "collection",
+                                                            "label": "Attachment"
+                                                        },
+                                                        "type": "array",
+                                                        "label": "Attachments"
+                                                    },
+                                                    {
+                                                        "name": "from",
+                                                        "type": "select",
+                                                        "label": "From"
+                                                    },
+                                                    {
+                                                        "name": "cc",
+                                                        "spec": {
+                                                            "name": "value",
+                                                            "type": "email",
+                                                            "label": "Recipient email address"
+                                                        },
+                                                        "type": "array",
+                                                        "label": "CC recipients"
+                                                    },
+                                                    {
+                                                        "name": "bcc",
+                                                        "spec": {
+                                                            "name": "value",
+                                                            "type": "email",
+                                                            "label": "Recipient email address"
+                                                        },
+                                                        "type": "array",
+                                                        "label": "BCC recipients"
+                                                    },
+                                                    {
+                                                        "name": "emailHeaders",
+                                                        "spec": {
+                                                            "name": "value",
+                                                            "spec": [
+                                                                {
+                                                                    "name": "key",
+                                                                    "type": "text",
+                                                                    "label": "Key",
+                                                                    "required": true
+                                                                },
+                                                                {
+                                                                    "name": "value",
+                                                                    "type": "text",
+                                                                    "label": "Value"
+                                                                }
+                                                            ],
+                                                            "type": "collection",
+                                                            "label": "Email header"
+                                                        },
+                                                        "type": "array",
+                                                        "label": "Additional email headers"
+                                                    },
+                                                    {
+                                                        "name": "contents",
+                                                        "spec": {
+                                                            "name": "value",
+                                                            "spec": [
+                                                                {
+                                                                    "name": "text",
+                                                                    "type": "text",
+                                                                    "label": "Text"
+                                                                },
+                                                                {
+                                                                    "name": "image",
+                                                                    "spec": [
+                                                                        {
+                                                                            "name": "filename",
+                                                                            "type": "filename",
+                                                                            "label": "File name",
+                                                                            "semantic": "file:name"
+                                                                        },
+                                                                        {
+                                                                            "name": "data",
+                                                                            "type": "buffer",
+                                                                            "label": "Data",
+                                                                            "semantic": "file:data"
+                                                                        },
+                                                                        {
+                                                                            "name": "width",
+                                                                            "type": "uinteger",
+                                                                            "label": "Width"
+                                                                        },
+                                                                        {
+                                                                            "name": "height",
+                                                                            "type": "uinteger",
+                                                                            "label": "Height"
+                                                                        }
+                                                                    ],
+                                                                    "type": "collection",
+                                                                    "label": "Image"
+                                                                }
+                                                            ],
+                                                            "type": "collection",
+                                                            "label": "Content"
+                                                        },
+                                                        "type": "array",
+                                                        "label": "Body contents"
+                                                    },
+                                                    {
+                                                        "name": "signature",
+                                                        "type": "select",
+                                                        "label": "Signature content"
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 7,
+                            "module": "google-email:sendAnEmail",
+                            "version": 4,
+                            "parameters": {
+                                "__IMTCONN__": 12147992
+                            },
+                            "filter": {
+                                "name": "Enviado",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.estado}}",
+                                            "b": "Enviado",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "to": [
+                                    "{{1.correo}}"
+                                ],
+                                "content": "<div style='background:#f4f1ea;padding:24px 12px;font-family:Arial,Helvetica,sans-serif'><table align='center' width='100%' style='max-width:560px;background:#ffffff;border-radius:10px'><tr><td align='center' style='background:#102B50;padding:26px 20px;color:#ffffff'><div style='font-size:28px;letter-spacing:7px;font-weight:bold'>MIRIZ</div><div style='font-size:12px;color:#E8D3A0;margin-top:6px;letter-spacing:2px'>TU PEDIDO VA EN CAMINO</div></td></tr><tr><td style='padding:24px 26px 6px;color:#333;font-size:15px;line-height:1.5'><p style='margin:0 0 6px'>Hola <b>{{1.nombre}}</b>,</p><p style='margin:0'>¡Buenas noticias! Tu pedido ya fue <b style='color:#102B50'>enviado</b> y está en camino hacia ti.</p></td></tr><tr><td style='padding:14px 26px'><table width='100%'><tr><td align='center' style='font-size:12px;color:#102B50;font-weight:bold'>● Confirmado</td><td align='center' style='font-size:12px;color:#102B50;font-weight:bold'>● Enviado</td><td align='center' style='font-size:12px;color:#aaaaaa'>○ Entregado</td></tr></table></td></tr><tr><td style='padding:0 26px 8px'><table width='100%' style='border:1px dashed #C9A24B;border-radius:8px;background:#fffdf7'><tr><td style='padding:16px'><div style='font-size:11px;color:#888;letter-spacing:1px'>N° DE PEDIDO</div><div style='font-size:16px;font-weight:bold;color:#102B50;margin-bottom:10px'>{{1.pedido}}</div><div style='font-size:11px;color:#888;letter-spacing:1px'>PRODUCTOS</div><div style='font-size:14px;color:#222;line-height:1.6;margin-bottom:10px'>{{replace(1.productos; \"; \"; \"<br>\")}}</div><div style='font-size:11px;color:#888;letter-spacing:1px'>ENVÍO</div><div style='font-size:14px;color:#222;margin-bottom:10px'>{{1.envio}}</div><div style='font-size:11px;color:#888;letter-spacing:1px'>TOTAL</div><div style='font-size:18px;font-weight:bold;color:#102B50'>S/ {{1.total}}</div></td></tr></table></td></tr><tr><td align='center' style='padding:14px 26px 6px'><a href='https://miriz-boutique.github.io/miriz-tienda/?ir=pedidos' style='background:#102B50;color:#ffffff;text-decoration:none;padding:13px 28px;border-radius:24px;font-size:14px;font-weight:bold;display:inline-block'>Seguir mi pedido</a></td></tr><tr><td style='padding:10px 26px 22px;color:#666;font-size:13px;line-height:1.5;text-align:center'>Cuando lo recibas, te enviaremos un último correo para confirmar la entrega.</td></tr><tr><td align='center' style='background:#102B50;padding:16px 20px;color:#E8D3A0;font-size:11px;line-height:1.6'>MIRIZ · Boutique online · Proyecto académico</td></tr></table></div>",
+                                "subject": "MIRIZ · Tu pedido {{1.pedido}} va en camino 🚚",
+                                "bodyType": "rawHtml"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 600,
+                                    "y": 0
+                                },
+                                "setupValidation": {
+                                    "result": {
+                                        "valid": true,
+                                        "fields": []
+                                    },
+                                    "version": 1,
+                                    "configuration": "99ec9b9d690922e"
+                                },
+                                "restore": {
+                                    "expect": {
+                                        "cc": {
+                                            "mode": "chose"
+                                        },
+                                        "to": {
+                                            "mode": "chose",
+                                            "items": [
+                                                null
+                                            ]
+                                        },
+                                        "bcc": {
+                                            "mode": "chose"
+                                        },
+                                        "from": {
+                                            "mode": "chose"
+                                        },
+                                        "bodyType": {
+                                            "label": "Raw HTML"
+                                        },
+                                        "attachments": {
+                                            "mode": "chose"
+                                        },
+                                        "emailHeaders": {
+                                            "mode": "chose"
+                                        }
+                                    },
+                                    "parameters": {
+                                        "__IMTCONN__": {
+                                            "data": {
+                                                "scoped": "true",
+                                                "connection": "google-email"
+                                            },
+                                            "label": "MARIANNA's Gmail connectioncorreo-del-equipo@ejemplo.com"
+                                        }
+                                    }
+                                },
+                                "parameters": [
+                                    {
+                                        "name": "__IMTCONN__",
+                                        "type": "account:google-email",
+                                        "label": "Connection",
+                                        "required": true
+                                    }
+                                ],
+                                "expect": [
+                                    {
+                                        "name": "to",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address",
+                                            "required": true,
+                                            "validate": true
+                                        },
+                                        "type": "array",
+                                        "label": "To",
+                                        "required": true
+                                    },
+                                    {
+                                        "name": "subject",
+                                        "type": "text",
+                                        "label": "Subject"
+                                    },
+                                    {
+                                        "name": "bodyType",
+                                        "type": "select",
+                                        "label": "Body type",
+                                        "required": true,
+                                        "validate": {
+                                            "enum": [
+                                                "rawHtml",
+                                                "collection"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "name": "attachments",
+                                        "spec": {
+                                            "name": "value",
+                                            "spec": [
+                                                {
+                                                    "name": "filename",
+                                                    "type": "filename",
+                                                    "label": "File name",
+                                                    "required": true,
+                                                    "semantic": "file:name"
+                                                },
+                                                {
+                                                    "name": "data",
+                                                    "type": "buffer",
+                                                    "label": "Data",
+                                                    "required": true,
+                                                    "semantic": "file:data"
+                                                }
+                                            ],
+                                            "type": "collection",
+                                            "label": "Attachment"
+                                        },
+                                        "type": "array",
+                                        "label": "Attachments"
+                                    },
+                                    {
+                                        "name": "from",
+                                        "type": "select",
+                                        "label": "From"
+                                    },
+                                    {
+                                        "name": "cc",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address"
+                                        },
+                                        "type": "array",
+                                        "label": "CC recipients"
+                                    },
+                                    {
+                                        "name": "bcc",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address"
+                                        },
+                                        "type": "array",
+                                        "label": "BCC recipients"
+                                    },
+                                    {
+                                        "name": "emailHeaders",
+                                        "spec": {
+                                            "name": "value",
+                                            "spec": [
+                                                {
+                                                    "name": "key",
+                                                    "type": "text",
+                                                    "label": "Key",
+                                                    "required": true
+                                                },
+                                                {
+                                                    "name": "value",
+                                                    "type": "text",
+                                                    "label": "Value"
+                                                }
+                                            ],
+                                            "type": "collection",
+                                            "label": "Email header"
+                                        },
+                                        "type": "array",
+                                        "label": "Additional email headers"
+                                    },
+                                    {
+                                        "name": "content",
+                                        "type": "text",
+                                        "label": "Content"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 8,
+                            "module": "google-email:sendAnEmail",
+                            "version": 4,
+                            "parameters": {
+                                "__IMTCONN__": 12147992
+                            },
+                            "filter": {
+                                "name": "Entregado",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.estado}}",
+                                            "b": "Entregado",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "to": [
+                                    "{{1.correo}}"
+                                ],
+                                "content": "<div style='background:#f4f1ea;padding:24px 12px;font-family:Arial,Helvetica,sans-serif'><table align='center' width='100%' style='max-width:560px;background:#ffffff;border-radius:10px'><tr><td align='center' style='background:#102B50;padding:26px 20px;color:#ffffff'><div style='font-size:28px;letter-spacing:7px;font-weight:bold'>MIRIZ</div><div style='font-size:12px;color:#E8D3A0;margin-top:6px;letter-spacing:2px'>PEDIDO ENTREGADO</div></td></tr><tr><td style='padding:24px 26px 6px;color:#333;font-size:15px;line-height:1.5'><p style='margin:0 0 6px'>Hola <b>{{1.nombre}}</b>,</p><p style='margin:0'>Tu pedido <b style='color:#102B50'>{{1.pedido}}</b> fue <b>entregado</b>. ¡Esperamos que lo disfrutes!</p></td></tr><tr><td style='padding:14px 26px'><table width='100%'><tr><td align='center' style='font-size:12px;color:#102B50;font-weight:bold'>● Confirmado</td><td align='center' style='font-size:12px;color:#102B50;font-weight:bold'>● Enviado</td><td align='center' style='font-size:12px;color:#102B50;font-weight:bold'>● Entregado</td></tr></table></td></tr><tr><td style='padding:0 26px 8px'><table width='100%' style='border:1px dashed #C9A24B;border-radius:8px;background:#fffdf7'><tr><td style='padding:16px'><div style='font-size:11px;color:#888;letter-spacing:1px'>PRODUCTOS</div><div style='font-size:14px;color:#222;line-height:1.6;margin-bottom:10px'>{{replace(1.productos; \"; \"; \"<br>\")}}</div><div style='font-size:11px;color:#888;letter-spacing:1px'>TOTAL PAGADO</div><div style='font-size:18px;font-weight:bold;color:#102B50'>S/ {{1.total}}</div></td></tr></table></td></tr><tr><td align='center' style='padding:16px 26px 4px;color:#333;font-size:14px'><b>¿Cómo fue tu experiencia?</b></td></tr><tr><td align='center' style='padding:6px 26px 4px'><a href='https://miriz-boutique.github.io/miriz-tienda/?ir=resena' style='background:#102B50;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:24px;font-size:13px;font-weight:bold;display:inline-block;margin:4px'>★ Dejar una reseña</a></td></tr><tr><td align='center' style='padding:0 26px 14px'><a href='https://miriz-boutique.github.io/miriz-tienda/?ir=problema' style='background:#ffffff;color:#102B50;border:1px solid #102B50;text-decoration:none;padding:12px 22px;border-radius:24px;font-size:13px;font-weight:bold;display:inline-block;margin:4px'>Tuve un problema</a><a href='https://miriz-boutique.github.io/miriz-tienda/?ir=ayuda' style='background:#ffffff;color:#102B50;border:1px solid #102B50;text-decoration:none;padding:12px 22px;border-radius:24px;font-size:13px;font-weight:bold;display:inline-block;margin:4px'>Ayuda</a></td></tr><tr><td style='padding:0 26px 22px;color:#666;font-size:13px;line-height:1.5;text-align:center'>Tienes 7 días para solicitar cambios o devoluciones.</td></tr><tr><td align='center' style='background:#102B50;padding:16px 20px;color:#E8D3A0;font-size:11px;line-height:1.6'>MIRIZ · Boutique online · Proyecto académico</td></tr></table></div>",
+                                "subject": "MIRIZ · ¡Tu pedido {{1.pedido}} llegó! 🎉",
+                                "bodyType": "rawHtml"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 600,
+                                    "y": 300
+                                },
+                                "setupValidation": {
+                                    "result": {
+                                        "valid": true,
+                                        "fields": []
+                                    },
+                                    "version": 1,
+                                    "configuration": "8d03defb1c0d91e"
+                                },
+                                "restore": {
+                                    "expect": {
+                                        "cc": {
+                                            "mode": "chose"
+                                        },
+                                        "to": {
+                                            "mode": "chose",
+                                            "items": [
+                                                null
+                                            ]
+                                        },
+                                        "bcc": {
+                                            "mode": "chose"
+                                        },
+                                        "from": {
+                                            "mode": "chose"
+                                        },
+                                        "bodyType": {
+                                            "label": "Raw HTML"
+                                        },
+                                        "attachments": {
+                                            "mode": "chose"
+                                        },
+                                        "emailHeaders": {
+                                            "mode": "chose"
+                                        }
+                                    },
+                                    "parameters": {
+                                        "__IMTCONN__": {
+                                            "data": {
+                                                "scoped": "true",
+                                                "connection": "google-email"
+                                            },
+                                            "label": "MARIANNA's Gmail connectioncorreo-del-equipo@ejemplo.com"
+                                        }
+                                    }
+                                },
+                                "parameters": [
+                                    {
+                                        "name": "__IMTCONN__",
+                                        "type": "account:google-email",
+                                        "label": "Connection",
+                                        "required": true
+                                    }
+                                ],
+                                "expect": [
+                                    {
+                                        "name": "to",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address",
+                                            "required": true,
+                                            "validate": true
+                                        },
+                                        "type": "array",
+                                        "label": "To",
+                                        "required": true
+                                    },
+                                    {
+                                        "name": "subject",
+                                        "type": "text",
+                                        "label": "Subject"
+                                    },
+                                    {
+                                        "name": "bodyType",
+                                        "type": "select",
+                                        "label": "Body type",
+                                        "required": true,
+                                        "validate": {
+                                            "enum": [
+                                                "rawHtml",
+                                                "collection"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "name": "attachments",
+                                        "spec": {
+                                            "name": "value",
+                                            "spec": [
+                                                {
+                                                    "name": "filename",
+                                                    "type": "filename",
+                                                    "label": "File name",
+                                                    "required": true,
+                                                    "semantic": "file:name"
+                                                },
+                                                {
+                                                    "name": "data",
+                                                    "type": "buffer",
+                                                    "label": "Data",
+                                                    "required": true,
+                                                    "semantic": "file:data"
+                                                }
+                                            ],
+                                            "type": "collection",
+                                            "label": "Attachment"
+                                        },
+                                        "type": "array",
+                                        "label": "Attachments"
+                                    },
+                                    {
+                                        "name": "from",
+                                        "type": "select",
+                                        "label": "From"
+                                    },
+                                    {
+                                        "name": "cc",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address"
+                                        },
+                                        "type": "array",
+                                        "label": "CC recipients"
+                                    },
+                                    {
+                                        "name": "bcc",
+                                        "spec": {
+                                            "name": "value",
+                                            "type": "email",
+                                            "label": "Recipient email address"
+                                        },
+                                        "type": "array",
+                                        "label": "BCC recipients"
+                                    },
+                                    {
+                                        "name": "emailHeaders",
+                                        "spec": {
+                                            "name": "value",
+                                            "spec": [
+                                                {
+                                                    "name": "key",
+                                                    "type": "text",
+                                                    "label": "Key",
+                                                    "required": true
+                                                },
+                                                {
+                                                    "name": "value",
+                                                    "type": "text",
+                                                    "label": "Value"
+                                                }
+                                            ],
+                                            "type": "collection",
+                                            "label": "Email header"
+                                        },
+                                        "type": "array",
+                                        "label": "Additional email headers"
+                                    },
+                                    {
+                                        "name": "content",
+                                        "type": "text",
+                                        "label": "Content"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "metadata": {
+        "instant": true,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "autoCommitTriggerLast": true,
+            "sequential": false,
+            "slots": null,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": false,
+            "freshVariables": false
+        },
+        "designer": {
+            "orphans": []
+        },
+        "zone": "us2.make.com",
+        "notes": []
+    }
+}
