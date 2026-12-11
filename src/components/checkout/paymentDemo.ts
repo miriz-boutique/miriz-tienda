@@ -107,7 +107,7 @@ export const checkCardNumber = (digits: string): FieldCheck => {
   if (!digits) return empty('Ingresa el número de tarjeta.');
   const len = cardLength(digits);
   if (digits.length < len) return format(`El número de tarjeta tiene ${len} dígitos.`);
-  if (!luhnOk(digits) || !findTestCard(digits)) return mismatch('Usa una de las tarjetas de prueba de la tienda.');
+  if (!luhnOk(digits) || !findTestCard(digits)) return mismatch('Usa una tarjeta válida o «Completar con datos de prueba».');
   return ok('Tarjeta válida.');
 };
 
@@ -141,7 +141,7 @@ export const checkOperation = (value: string): FieldCheck => {
 };
 
 export const GUARD_MESSAGE = {
-  card: 'Esta tienda solo acepta las tarjetas de prueba. Usa «Completar con datos de prueba».'
+  card: 'Ingresa una tarjeta válida o usa «Completar con datos de prueba».'
 };
 
 /** Cuota referencial en céntimos (redondeo hacia arriba al céntimo). */

@@ -191,7 +191,10 @@ const ProductDetailContent: React.FC<{ product: Product }> = ({ product }) => {
   const handleAddToCart = () => {
     if (!canBuy || !currentVariant) return;
     addToCart(product, { name: currentVariant.colorName, hex: currentVariant.colorHex }, currentVariant.size, quantity);
-    showToast(`"${product.name}" agregado al carrito.`);
+    showToast('Agregado al carrito', {
+      actionLabel: 'Ver carrito',
+      onAction: () => setIsCartDrawerOpen(true)
+    });
   };
 
   // MIRIZ C1.1: «Comprar ahora» agrega la selección exacta y abre «Finalizar compra».

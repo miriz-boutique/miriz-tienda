@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Eye, EyeOff, Lock, User, Mail, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigation } from '../context/NavigationContext';
@@ -30,7 +31,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!isOpen) return null;
+  React.useEffect(() => {
+    if (isOpen) {
+      setActiveTab(defaultTab);
+      setError(null);
+    }
+  }, [isOpen, defaultTab]);
+
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,15 +103,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[120] flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+    >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#102B50]/40 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-[#102B50]/50 backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />
 
-      <div className="relative bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 border border-[#E9E9EC] shadow-2xl z-10 space-y-5">
+      <div className="relative bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 border border-[#E9E9EC] shadow-2xl z-10 space-y-5">
         <div className="flex items-center justify-between border-b border-gray-100 pb-3">
           <div>
             <span className="font-editorial text-2xl font-semibold text-[#102B50]">
@@ -328,6 +340,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

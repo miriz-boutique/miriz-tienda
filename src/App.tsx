@@ -35,7 +35,7 @@ import { Check } from 'lucide-react';
 const ACC_V1_AUTO_HIDE_KEY = 'miriz_acc_v1_auto_hidden_v1';
 
 const MainContent: React.FC = () => {
-  const { currentPage, toast, showToast } = useNavigation();
+  const { currentPage, toast, showToast, dismissToast } = useNavigation();
   const { user, isAdmin } = useAuth();
   const { products, source, isImported } = useCatalog();
   const autoSyncedUidRef = useRef<string | null>(null);
@@ -115,11 +115,32 @@ const MainContent: React.FC = () => {
   }, [user, isAdmin, isImported, source, products, showToast]);
 
   const toastView = toast && (
-    <div className="fixed bottom-6 right-6 z-50 bg-[#102B50] text-[#FAF8F5] px-4 py-3 rounded-xl shadow-lg border border-white/20 flex items-center gap-2.5 text-xs font-medium animate-fade-in">
-      <span className="w-5 h-5 rounded-full bg-[#F5DCE5] text-[#102B50] flex items-center justify-center flex-shrink-0">
-        <Check className="w-3 h-3 stroke-2" />
-      </span>
-      <span>{toast}</span>
+    <div
+      className="fixed bottom-4 sm:bottom-6 right-4 left-4 sm:left-auto z-[65] bg-[#102B50] text-[#FAF8F5] px-4 py-3 rounded-xl shadow-lg border border-white/20 flex items-center justify-between sm:justify-start gap-3 text-xs font-medium animate-fade-in max-w-sm sm:max-w-md ml-auto"
+      role="status"
+      aria-live="polite"
+      data-testid="global-toast"
+    >
+      <div className="flex items-center gap-2.5 min-w-0">
+        <span className="w-5 h-5 rounded-full bg-[#F5DCE5] text-[#102B50] flex items-center justify-center flex-shrink-0">
+          <Check className="w-3 h-3 stroke-2" />
+        </span>
+        <span className="line-clamp-2 sm:whitespace-normal">{toast.message}</span>
+      </div>
+      {toast.actionLabel && toast.onAction && (
+        <button
+          type="button"
+          onClick={() => {
+            const fn = toast.onAction;
+            dismissToast();
+            fn?.();
+          }}
+          className="px-2.5 py-1 rounded-md bg-[#F5DCE5] text-[#102B50] font-semibold hover:bg-white transition-colors shrink-0 cursor-pointer"
+          data-testid="toast-action"
+        >
+          {toast.actionLabel}
+        </button>
+      )}
     </div>
   );
 

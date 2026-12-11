@@ -230,7 +230,6 @@ export const OrdersAdmin: React.FC = () => {
                   <div className="flex justify-between font-semibold text-[#102B50] border-t border-gray-200 pt-1"><span>Total</span><span className="font-mono">{formatSoles(selected.totalCents)}</span></div>
                   <div className="text-[11px] text-gray-500 flex items-center justify-between gap-2" data-testid="admin-payment">
                     <span>Pago: <b className="text-[#102B50]">{PAYMENT_METHODS.find((p) => p.id === selected.paymentMethod)?.label || selected.paymentMethod}</b></span>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#F5DCE5] text-[#102B50]">Demostración</span>
                   </div>
                   {selected.priceCheck && (
                     <div className={`text-[11px] ${selected.priceCheck.acceptedDifferences ? 'text-amber-800' : 'text-emerald-700'}`}>
@@ -246,7 +245,7 @@ export const OrdersAdmin: React.FC = () => {
               {selected.status === 'confirmado' && selected.statusHistory[0]?.by === 'sistema' && (
                 <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 flex items-start gap-2" data-testid="order-auto-confirmed">
                   <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                  <span>Confirmado automáticamente al completar el checkout de demostración. El stock ya se descontó; no hace falta confirmarlo.</span>
+                  <span>Confirmado automáticamente al completar la compra. El stock ya se descontó; no hace falta confirmarlo.</span>
                 </p>
               )}
               {LEGACY_STATUSES.includes(selected.status) && (
@@ -278,9 +277,14 @@ export const OrdersAdmin: React.FC = () => {
               <details className="text-xs text-gray-600">
                 <summary className="cursor-pointer text-[#102B50] font-semibold">Historial</summary>
                 <ul className="mt-2 space-y-1">
-                  {selected.statusHistory.map((h, i) => (
-                    <li key={i}>{formatDate(h.at)} · <b>{STATUS_LABEL[h.status]}</b> ({h.by}){h.note ? ` — ${h.note}` : ''}</li>
-                  ))}
+                  {selected.statusHistory.map((h, i) => {
+                    const cleanNote = h.note
+                      ? (/avance simulado/i.test(h.note) ? 'Actualización automática de estado' : h.note.replace(/\s*\(pago simulado\)/gi, ''))
+                      : '';
+                    return (
+                      <li key={i}>{formatDate(h.at)} · <b>{STATUS_LABEL[h.status]}</b> ({h.by}){cleanNote ? ` — ${cleanNote}` : ''}</li>
+                    );
+                  })}
                 </ul>
               </details>
             </div>

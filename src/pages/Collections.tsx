@@ -1,11 +1,37 @@
 import React, { useState, useMemo } from 'react';
-import { Filter, X, Heart, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Filter, X, Heart, SlidersHorizontal, ArrowUpDown, ShoppingCart, User, Ruler } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
 import { MainCategory, SubCategory, ClothingSize, Product } from '../types/index';
 import { useNavigation } from '../context/NavigationContext';
 import { canTryOnInStore } from '../config/garment3DAssets'; // MIRIZ catálogo etapa 1
 import { imagesForColor } from '../config/productMedia';
 import { useFavorites } from '../context/FavoritesContext';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import { AuthModal } from '../components/AuthModal';
+
+const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+const findVariant = (product: Product, colorName: string, size: string) =>
+  product.variants.find((v) => sameText(v.colorName, colorName) && v.size === size);
+
+const colorHasVariants = (product: Product, colorName: string) =>
+  product.variants.some((v) => sameText(v.colorName, colorName));
+
+const colorHasStock = (product: Product, colorName: string) =>
+  product.variants.some((v) => sameText(v.colorName, colorName) && v.stock > 0);
+
+const firstSizeFor = (product: Product, colorName: string, fallback: ClothingSize): ClothingSize =>
+  product.sizes.find((sz) => (findVariant(product, colorName, sz)?.stock ?? 0) > 0) ||
+  product.sizes.find((sz) => findVariant(product, colorName, sz)) ||
+  fallback;
+
+const productHasStock = (product: Product) =>
+  product.status === 'activo' && product.variants.some((v) => v.stock > 0);
+
+const productRequiresSize = (product: Product) =>
+  product.sizes.some((sz) => sz !== 'Única');
 
 export const Collections: React.FC = () => {
   const {
@@ -19,6 +45,13 @@ export const Collections: React.FC = () => {
 
   const { isFavorite, toggleFavorite } = useFavorites();
   const { products } = useCatalog(); // MIRIZ v8: catálogo de Firestore (o respaldo)
+  const { user, loading: authLoading } = useAuth();
+  const { addToCart, setIsCartDrawerOpen } = useCart();
+
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [quickAddProduct, setQuickAddProduct] = useState<Product | null>(null);
+  const [quickAddColor, setQuickAddColor] = useState<{ name: string; hex: string } | null>(null);
+  const [quickAddSize, setQuickAddSize] = useState<ClothingSize>('M');
 
   // Filter States
   const [selectedCategory, setSelectedCategory] = useState<MainCategory | 'all'>(
@@ -150,6 +183,81 @@ export const Collections: React.FC = () => {
     navigateTo('producto', { productId });
   };
 
+  const handleQuickAddClick = (
+    e: React.MouseEvent,
+    product: Product,
+    activeColorName?: string
+  ) => {
+    e.stopPropagation();
+    if (!productHasStock(product)) return;
+
+    const needsSize = productRequiresSize(product);
+    const preferredColor =
+      (activeColorName && product.colors.find((c) => sameText(c.name, activeColorName))) ||
+      product.colors.find((c) => colorHasStock(product, c.name)) ||
+      product.colors[0];
+
+    if (!needsSize) {
+      const singleSize: ClothingSize = product.sizes[0] || 'Única';
+      const directVariant = preferredColor
+        ? findVariant(product, preferredColor.name, singleSize) ||
+          product.variants.find((v) => sameText(v.colorName, preferredColor.name) && v.stock > 0)
+        : product.variants.find((v) => v.stock > 0);
+
+      if (directVariant && directVariant.stock > 0) {
+        addToCart(
+          product,
+          { name: directVariant.colorName, hex: directVariant.colorHex },
+          directVariant.size,
+          1
+        );
+        showToast('Agregado al carrito', {
+          actionLabel: 'Ver carrito',
+          onAction: () => setIsCartDrawerOpen(true)
+        });
+        return;
+      }
+    }
+
+    const chosenColor =
+      (preferredColor && colorHasStock(product, preferredColor.name) ? preferredColor : null) ||
+      product.colors.find((c) => colorHasStock(product, c.name)) ||
+      product.colors.find((c) => colorHasVariants(product, c.name)) ||
+      product.colors[0];
+
+    const chosenSize = firstSizeFor(
+      product,
+      chosenColor.name,
+      product.sizes[0] || 'M'
+    );
+
+    setQuickAddProduct(product);
+    setQuickAddColor(chosenColor);
+    setQuickAddSize(chosenSize);
+  };
+
+  const quickAddVariant = quickAddProduct && quickAddColor
+    ? findVariant(quickAddProduct, quickAddColor.name, quickAddSize)
+    : undefined;
+  const quickAddStock = quickAddVariant ? Math.max(0, quickAddVariant.stock) : 0;
+  const quickAddCanBuy = Boolean(quickAddVariant) && quickAddStock > 0;
+  const quickAddNeedsSize = quickAddProduct ? productRequiresSize(quickAddProduct) : false;
+
+  const handleConfirmQuickAdd = () => {
+    if (!quickAddProduct || !quickAddCanBuy || !quickAddVariant) return;
+    addToCart(
+      quickAddProduct,
+      { name: quickAddVariant.colorName, hex: quickAddVariant.colorHex },
+      quickAddVariant.size,
+      1
+    );
+    setQuickAddProduct(null);
+    showToast('Agregado al carrito', {
+      actionLabel: 'Ver carrito',
+      onAction: () => setIsCartDrawerOpen(true)
+    });
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       
@@ -192,6 +300,22 @@ export const Collections: React.FC = () => {
           )}
         </div>
       </div>
+
+      {!authLoading && !user && (
+        <div className="bg-white border border-[#E9E9EC] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#102B50]/80">
+          <span className="flex items-center gap-2">
+            <User className="w-3.5 h-3.5 text-[#102B50] shrink-0" />
+            <span>Inicia sesión para guardar tus favoritos y conservar tu carrito en cualquier dispositivo.</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setIsAuthModalOpen(true)}
+            className="px-3 py-1 rounded-md bg-[#FAF8F5] hover:bg-[#102B50] text-[#102B50] hover:text-[#FAF8F5] border border-[#102B50]/20 font-semibold transition-colors cursor-pointer shrink-0"
+          >
+            Iniciar sesión
+          </button>
+        </div>
+      )}
 
       {/* Main Section: Filters Sidebar + Products Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
@@ -650,6 +774,8 @@ export const Collections: React.FC = () => {
                       : product.colors[0]?.name;
                 const displayImage =
                   (activeColorName ? imagesForColor(product, activeColorName)[0] : undefined) || product.images[0];
+                const inStock = productHasStock(product);
+                const requiresSize = productRequiresSize(product);
 
                 return (
                   <div
@@ -728,6 +854,7 @@ export const Collections: React.FC = () => {
                         <div className="flex items-center flex-wrap gap-2 mt-2">
                           {product.colors.map((c) => {
                             const isActive = activeColorName === c.name;
+                            const hasStockColor = colorHasStock(product, c.name);
                             return (
                               <button
                                 key={c.name}
@@ -736,38 +863,63 @@ export const Collections: React.FC = () => {
                                   e.stopPropagation();
                                   setCardColors((prev) => ({ ...prev, [product.id]: c.name }));
                                 }}
-                                className={`w-4 h-4 rounded-full border transition-all cursor-pointer ${
+                                className={`relative w-4 h-4 rounded-full border transition-all cursor-pointer overflow-hidden ${
                                   isActive
                                     ? 'ring-2 ring-[#102B50] ring-offset-1 border-[#102B50] scale-110'
                                     : 'border-gray-300 hover:scale-105'
-                                }`}
+                                } ${!hasStockColor ? 'opacity-60' : ''}`}
                                 style={{ backgroundColor: c.hex }}
-                                title={c.name}
+                                title={hasStockColor ? c.name : `${c.name} · agotado`}
                                 aria-label={`Ver ${product.name} en color ${c.name}`}
                                 aria-pressed={isActive}
-                              />
+                              >
+                                {!hasStockColor && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="absolute left-1/2 top-[-1px] h-[calc(100%+2px)] w-[1.5px] -translate-x-1/2 rotate-45 bg-[#102B50]/70"
+                                  />
+                                )}
+                              </button>
                             );
                           })}
                         </div>
                       </div>
 
                       {/* Price & Action */}
-                      <div className="pt-2 border-t border-[#E9E9EC]/70 flex items-center justify-between">
-                        <div>
+                      <div className="pt-2 border-t border-[#E9E9EC]/70 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
                           <span className="text-sm font-semibold font-mono text-[#102B50]">
                             S/ {product.basePrice.toFixed(2)}
                           </span>
-                          <span className="block text-[10px] text-emerald-600 font-medium">
-                            En stock
+                          <span className={`block text-[10px] font-medium ${inStock ? 'text-emerald-600' : 'text-red-600'}`}>
+                            {inStock ? 'En stock' : 'Agotado'}
                           </span>
                         </div>
 
-                        <button
-                          onClick={() => handleProductClick(product.id)}
-                          className="px-3 py-1.5 bg-[#FAF8F5] hover:bg-[#102B50] hover:text-white text-[#102B50] text-xs font-semibold rounded border border-[#E9E9EC] transition-colors cursor-pointer"
-                        >
-                          Ver producto
-                        </button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => handleQuickAddClick(e, product, activeColorName)}
+                            disabled={!inStock}
+                            title={!inStock ? 'Agotado' : requiresSize ? 'Elegir talla/color y agregar' : 'Agregar al carrito'}
+                            aria-label={!inStock ? `${product.name} agotado` : `Agregar ${product.name} al carrito`}
+                            data-testid={`quick-add-${product.id}`}
+                            className={`p-2 rounded border transition-colors ${
+                              inStock
+                                ? 'bg-[#102B50] text-[#FAF8F5] border-[#102B50] hover:bg-[#1D4375] cursor-pointer'
+                                : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+                            }`}
+                          >
+                            <ShoppingCart className="w-4 h-4" />
+                          </button>
+
+                          <button
+                            onClick={() => handleProductClick(product.id)}
+                            className="px-3 py-2 bg-[#FAF8F5] hover:bg-[#102B50] hover:text-white text-[#102B50] text-xs font-semibold rounded border border-[#E9E9EC] transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            Ver producto
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -777,6 +929,185 @@ export const Collections: React.FC = () => {
           )}
         </main>
       </div>
+
+      {/* Selector rápido de talla y color */}
+      {quickAddProduct && quickAddColor && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed inset-0 z-[110] bg-[#102B50]/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setQuickAddProduct(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="quick-add-title"
+          data-testid="quick-add-modal"
+        >
+          <div
+            className="bg-white w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl border border-[#E9E9EC] shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-gray-100 pb-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={
+                    imagesForColor(quickAddProduct, quickAddColor.name)[0] ||
+                    quickAddProduct.images[0]
+                  }
+                  alt={quickAddProduct.name}
+                  className="w-14 h-14 rounded-lg object-contain bg-[#FAF8F5] border border-[#E9E9EC] shrink-0"
+                  referrerPolicy="no-referrer"
+                />
+                <div className="min-w-0">
+                  <span className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold block">
+                    {quickAddProduct.category} · {quickAddProduct.subcategory}
+                  </span>
+                  <h3
+                    id="quick-add-title"
+                    className="font-editorial text-lg font-semibold text-[#102B50] truncate"
+                  >
+                    {quickAddProduct.name}
+                  </h3>
+                  <span className="font-mono text-sm font-bold text-[#102B50]">
+                    S/ {(quickAddVariant?.price ?? quickAddProduct.basePrice).toFixed(2)}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuickAddProduct(null)}
+                className="p-1.5 text-gray-400 hover:text-[#102B50] rounded-lg transition-colors cursor-pointer shrink-0"
+                aria-label="Cerrar selector"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Color selector */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#102B50]">
+                Color: <span className="text-gray-600">{quickAddColor.name}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {quickAddProduct.colors.map((color) => {
+                  const exists = colorHasVariants(quickAddProduct, color.name);
+                  const inStockColor = colorHasStock(quickAddProduct, color.name);
+                  const isSelected = sameText(quickAddColor.name, color.name);
+                  return (
+                    <button
+                      key={color.name}
+                      type="button"
+                      disabled={!exists}
+                      onClick={() => {
+                        setQuickAddColor(color);
+                        const v = findVariant(quickAddProduct, color.name, quickAddSize);
+                        if (!v || v.stock <= 0) {
+                          setQuickAddSize(firstSizeFor(quickAddProduct, color.name, quickAddSize));
+                        }
+                      }}
+                      title={!exists ? `${color.name} · no disponible` : !inStockColor ? `${color.name} · agotado` : color.name}
+                      aria-label={color.name}
+                      aria-pressed={isSelected}
+                      className={`relative w-7 h-7 rounded-full border-2 transition-transform overflow-hidden ${
+                        exists ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'
+                      } ${
+                        isSelected
+                          ? 'scale-110 border-[#102B50] ring-2 ring-[#102B50]/30'
+                          : 'border-gray-200 hover:scale-105'
+                      }`}
+                      style={{ backgroundColor: color.hex }}
+                    >
+                      {!inStockColor && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-1/2 top-[-2px] h-[calc(100%+4px)] w-[2px] -translate-x-1/2 rotate-45 bg-[#102B50]/70"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Size selector */}
+            {quickAddNeedsSize && (() => {
+              const displaySizes: ClothingSize[] = quickAddProduct.sizes.includes('XL')
+                ? quickAddProduct.sizes
+                : [...quickAddProduct.sizes, 'XL'];
+              return (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold uppercase tracking-wider text-[#102B50]">
+                      Talla: <strong>{quickAddSize}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pid = quickAddProduct.id;
+                        setQuickAddProduct(null);
+                        handleProductClick(pid);
+                      }}
+                      className="text-[11px] text-[#102B50] underline hover:text-[#1D4375] flex items-center gap-1 cursor-pointer"
+                    >
+                      <Ruler className="w-3 h-3" />
+                      Ver ficha y medidas
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {displaySizes.map((sz) => {
+                      const v = findVariant(quickAddProduct, quickAddColor.name, sz);
+                      const soldOut = Boolean(v) && v!.stock <= 0;
+                      const isSelected = quickAddSize === sz;
+                      return (
+                        <button
+                          key={sz}
+                          type="button"
+                          disabled={!v}
+                          onClick={() => v && setQuickAddSize(sz)}
+                          title={!v ? `Talla ${sz}: no disponible` : soldOut ? `Talla ${sz}: agotada` : `Talla ${sz}`}
+                          className={`min-w-11 py-1.5 px-3 text-xs font-semibold rounded-lg border transition-all ${
+                            !v
+                              ? 'bg-[#FAF8F5] text-gray-300 border-[#E9E9EC] line-through cursor-not-allowed'
+                              : isSelected
+                                ? `bg-[#102B50] text-[#FAF8F5] border-[#102B50] cursor-pointer ${soldOut ? 'line-through' : ''}`
+                                : `bg-white border-[#E9E9EC] hover:border-gray-400 cursor-pointer ${soldOut ? 'text-gray-400 line-through' : 'text-gray-700'}`
+                          }`}
+                        >
+                          {sz}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+
+            <div className="text-[11px] flex items-center justify-between pt-1">
+              <span className={quickAddCanBuy ? 'text-emerald-700 font-medium' : 'text-red-600 font-medium'}>
+                {!quickAddVariant
+                  ? 'Combinación no disponible'
+                  : quickAddStock > 0
+                    ? `Stock disponible (${quickAddStock} uds)`
+                    : 'Agotado en esta combinación'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleConfirmQuickAdd}
+              disabled={!quickAddCanBuy}
+              className="w-full py-3 bg-[#102B50] text-[#FAF8F5] text-xs font-semibold uppercase tracking-wider rounded-lg hover:bg-[#1D4375] transition-colors cursor-pointer disabled:bg-gray-300 disabled:text-gray-600 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              data-testid="quick-add-confirm"
+            >
+              <ShoppingCart className="w-4 h-4" />
+              <span>{quickAddCanBuy ? 'Agregar al carrito' : quickAddVariant ? 'Agotado' : 'No disponible'}</span>
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+      />
 
     </div>
   );

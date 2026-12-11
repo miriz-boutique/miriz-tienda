@@ -606,7 +606,7 @@ const placeOrderOnce = async (input: PlaceOrderInput, runDiagOnDeny = false): Pr
         id: input.orderId,
         code,
         userId: uid,
-        customerName: input.customerName.trim().slice(0, 120),
+        customerName: (input.customerName || '').trim().slice(0, 120),
         customerEmail: email,
         items,
         productIds: ids,
@@ -634,7 +634,7 @@ const placeOrderOnce = async (input: PlaceOrderInput, runDiagOnDeny = false): Pr
           if (!qtyByVariant.has(pvKey)) return v;
           const deduct = qtyByVariant.get(pvKey)!;
           const nextStock = Math.max(0, Math.round(Number(v.stock) - deduct));
-          return { ...v, stock: nextStock };
+          return clean({ ...v, stock: nextStock });
         });
         productWrites.push({ id, status: p.status, originalVariants, nextVariants: variants });
       }

@@ -98,7 +98,10 @@ export const FavoritesPage: React.FC = () => {
                 <button
                   onClick={() => {
                     addToCart(product, product.colors[0], product.sizes[0], 1);
-                    showToast(`"${product.name}" agregado al carrito.`);
+                    showToast('Agregado al carrito', {
+                      actionLabel: 'Ver carrito',
+                      onAction: () => setIsCartDrawerOpen(true)
+                    });
                   }}
                   className="w-full flex items-center justify-center gap-2 py-2 bg-[#102B50] text-[#FAF8F5] text-xs font-semibold uppercase tracking-wider rounded-lg hover:bg-[#1D4375] transition-colors"
                 >

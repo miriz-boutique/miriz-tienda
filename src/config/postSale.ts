@@ -161,18 +161,16 @@ export const COMPLAINT_STATUS_LABEL: Record<ComplaintStatus, string> = {
 // Avisos de demostración (Libro de Reclamaciones referencial)
 // ---------------------------------------------------------------------------
 export const COMPLAINT_DEMO_NOTICE =
-  'Demostración académica. Este formulario es una referencia inspirada en el Libro de Reclamaciones peruano para un ' +
-  'proyecto universitario. NO es un Libro de Reclamaciones oficial, no reemplaza al que exige la ley y no genera ' +
-  'constancias con validez legal.';
+  'Registra tu reclamo o queja respecto a un producto o servicio adquirido en MIRIZ. Te daremos respuesta dentro de los plazos establecidos.';
 
 export const COMPLAINT_DEMO_DATA_WARNING =
-  'Usa solo datos ficticios de prueba. No escribas tu documento de identidad, dirección real ni otros datos personales reales.';
+  'Verifica que tus datos de contacto sean correctos para poder enviarte una respuesta.';
 
 export const COMPLAINT_RECEIPT_NOTICE =
-  'Constancia REFERENCIAL de demostración. Sin validez legal. El número es un correlativo de prueba del prototipo MIRIZ.';
+  'Conserva tu código de registro para hacer seguimiento a tu solicitud en Mi cuenta.';
 
-/** Formato visible del correlativo: siempre con el prefijo DEMO para no confundirlo con un número oficial. */
-export const formatComplaintCode = (n: number, year: number) => `DEMO-LR-${year}-${String(n).padStart(6, '0')}`;
+/** Formato visible del correlativo del Libro de Reclamaciones. */
+export const formatComplaintCode = (n: number, year: number) => `LR-${year}-${String(n).padStart(6, '0')}`;
 
 /** Fecha aproximada a N días hábiles (lunes a viernes, sin considerar feriados). */
 export const addBusinessDays = (fromIso: string, days: number): string => {

@@ -11,10 +11,11 @@
  * se activa al estar entregado (ver OrderSupport.tsx).
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, ChevronDown, ChevronUp, Headset, ShoppingBag, Star, XCircle, Truck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigation } from '../../context/NavigationContext';
-import { SHIPPING_OPTIONS, SIM_DELIVER_AFTER_MS, SIM_SHIP_AFTER_MS, formatSoles, paymentLabel } from '../../config/commerce';
+import { SHIPPING_OPTIONS, formatSoles, paymentLabel } from '../../config/commerce';
 import {
   STATUS_FLOW,
   STATUS_LABEL,
@@ -34,6 +35,12 @@ import { OrderPaymentInstructions } from '../checkout/PaymentInstructions'; // M
 
 const formatDate = (iso?: string) =>
   iso ? new Date(iso).toLocaleString('es-PE', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+
+const formatHistoryNote = (note?: string): string | undefined => {
+  if (!note) return undefined;
+  if (/avance simulado/i.test(note)) return 'Actualización automática de estado';
+  return note.replace(/\s*\(pago simulado\)/gi, '');
+};
 
 export const OrderStatusBadge: React.FC<{ status: OrderStatus }> = ({ status }) => (
   <span
@@ -153,7 +160,13 @@ export const MyOrders: React.FC = () => {
   // Solicitudes y calificaciones: si las reglas de posventa no están publicadas, la lista queda vacía
   // (el error se explica al intentar reportar o calificar) y los pedidos siguen funcionando.
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setCases([]);
+      setReviews([]);
+      return;
+    }
+    setCases([]);
+    setReviews([]);
     const offCases = subscribeMyCases(user.uid, setCases, () => setCases([]));
     const offReviews = subscribeMyReviews(user.uid, setReviews, () => setReviews([]));
     return () => {
@@ -274,7 +287,7 @@ export const MyOrders: React.FC = () => {
       <div>
         <h2 className="font-editorial text-2xl font-semibold text-[#102B50]">Mis Pedidos</h2>
         <p className="text-xs text-gray-500 mt-0.5">
-          Seguimiento en tiempo real: Confirmado → Enviado ({Math.round(SIM_SHIP_AFTER_MS / 1000)} s) → Entregado ({Math.round(SIM_DELIVER_AFTER_MS / 1000)} s).
+          Sigue el estado de tu pedido: Confirmado → Enviado → Entregado.
         </p>
       </div>
       {orders && orders.length > 0 && !error && (
@@ -330,9 +343,19 @@ export const MyOrders: React.FC = () => {
           const units = o.items.reduce((a, l) => a + l.quantity, 0);
           const stepIdx = flowStep(o.status);
           const uniqueProductIds = Array.from(new Set(o.items.map((l) => l.productId)));
+          const orderReviews = user
+            ? reviews.filter(
+                (r) =>
+                  Boolean(r.id) &&
+                  r.userId === user.uid &&
+                  r.orderId === o.id &&
+                  uniqueProductIds.includes(r.productId)
+              )
+            : [];
+          const hasOrderReviews = orderReviews.length > 0;
           const reviewedAll =
             uniqueProductIds.length > 0 &&
-            uniqueProductIds.every((pid) => reviews.some((r) => r.productId === pid));
+            uniqueProductIds.every((pid) => orderReviews.some((r) => r.productId === pid));
 
           return (
             <li key={o.id} className="rounded-2xl border border-[#E9E9EC] bg-white overflow-hidden">
@@ -385,7 +408,7 @@ export const MyOrders: React.FC = () => {
                     <RateButton
                       order={o}
                       reviewedAll={reviewedAll}
-                      hasReviews={uniqueProductIds.some((pid) => reviews.some((r) => r.productId === pid))}
+                      hasReviews={hasOrderReviews}
                       onClick={() => setRateOrderId(o.id)}
                       onDeleteReview={() => setDeleteReviewOrderId(o.id)}
                     />
@@ -460,12 +483,15 @@ export const MyOrders: React.FC = () => {
                   <details className="text-xs text-gray-600">
                     <summary className="cursor-pointer text-[#102B50] font-semibold">Historial del pedido</summary>
                     <ul className="mt-2 space-y-1">
-                      {o.statusHistory.map((h, i) => (
-                        <li key={i}>
-                          {formatDate(h.at)} · <b>{STATUS_LABEL[h.status]}</b>
-                          {h.note ? ` — ${h.note}` : ''}
-                        </li>
-                      ))}
+                      {o.statusHistory.map((h, i) => {
+                        const cleanNote = formatHistoryNote(h.note);
+                        return (
+                          <li key={i}>
+                            {formatDate(h.at)} · <b>{STATUS_LABEL[h.status]}</b>
+                            {cleanNote ? ` — ${cleanNote}` : ''}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </details>
 
@@ -502,21 +528,32 @@ export const MyOrders: React.FC = () => {
         const delOrder = deleteReviewOrderId ? orders?.find((x) => x.id === deleteReviewOrderId) : undefined;
         if (!delOrder) return null;
         const pids = Array.from(new Set(delOrder.items.map((l) => l.productId)));
-        const delReviews = reviews.filter((r) => pids.includes(r.productId));
+        const delReviews = user
+          ? reviews.filter(
+              (r) =>
+                Boolean(r.id) &&
+                r.userId === user.uid &&
+                r.orderId === delOrder.id &&
+                pids.includes(r.productId)
+            )
+          : [];
         if (delReviews.length === 0) return null;
         return (
           <DeleteReviewModal
             order={delOrder}
             reviews={delReviews}
             onClose={() => setDeleteReviewOrderId(null)}
-            onDeleted={() => showToast('Tu reseña fue eliminada.')}
+            onDeleted={(deleted) => {
+              setReviews((prev) => prev.filter((r) => r.id !== deleted.id));
+              showToast('Tu reseña fue eliminada.');
+            }}
           />
         );
       })()}
 
-      {cancelTarget && (
-        <div className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-sm bg-white rounded-2xl border border-[#E9E9EC] shadow-xl p-6 space-y-4">
+      {cancelTarget && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[110] bg-[#102B50]/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm max-h-[90vh] overflow-y-auto bg-white rounded-2xl border border-[#E9E9EC] shadow-2xl p-6 space-y-4">
             <h3 className="font-editorial text-xl font-semibold text-[#102B50]">Cancelar pedido</h3>
             <p className="text-sm text-gray-600">
               ¿Segura que deseas cancelar el pedido <b className="font-mono">{cancelTarget.code}</b>? Esta acción no se puede deshacer.
@@ -539,7 +576,8 @@ export const MyOrders: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -68,13 +68,13 @@ export const complaintDueDate = (createdAtIso: string) => addBusinessDays(create
 export const validateComplaintDraft = (d: ComplaintDraft): string[] => {
   const L = POST_SALE_LIMITS.complaint;
   const e: string[] = [];
-  if (!d.acknowledgedDemo) e.push('Confirma que entiendes que es una demostración académica.');
+  if (!d.acknowledgedDemo) e.push('Confirma los datos de tu hoja de reclamación antes de enviar.');
   if (d.kind !== 'reclamo' && d.kind !== 'queja') e.push('Indica si es un reclamo o una queja.');
   const name = d.consumer.fullName.trim();
-  if (name.length < 2 || name.length > L.nameMax) e.push('Escribe un nombre (de prueba).');
+  if (name.length < 2 || name.length > L.nameMax) e.push('Escribe tu nombre completo.');
   const email = d.consumer.email.trim();
-  if (!EMAIL_RE.test(email) || email.length > L.emailMax) e.push('Escribe un correo con formato válido (de prueba).');
-  if (!PHONE_RE.test(d.consumer.phone.trim())) e.push('Escribe un teléfono de 6 a 20 dígitos (de prueba).');
+  if (!EMAIL_RE.test(email) || email.length > L.emailMax) e.push('Escribe un correo electrónico válido.');
+  if (!PHONE_RE.test(d.consumer.phone.trim())) e.push('Escribe un teléfono de 6 a 20 dígitos.');
   if ((d.consumer.addressLine?.trim().length || 0) > L.addressMax) e.push('La dirección es demasiado larga.');
   const itemDesc = d.item.description.trim();
   if (itemDesc.length < 2 || itemDesc.length > L.itemMax) e.push('Describe el producto o servicio.');
@@ -131,7 +131,7 @@ export const submitComplaint = async (draft: ComplaintDraft, uid?: string | null
       if (expired) {
         tx.set(bookRef(), { last: n, windowStart: serverTimestamp(), countInWindow: 1 });
       } else if ((b.countInWindow ?? 0) >= L.perWindowGlobal) {
-        throw new PostSaleError('El libro referencial alcanzó su límite diario de registros de demostración. Inténtalo mañana.');
+        throw new PostSaleError('El Libro de Reclamaciones alcanzó su límite diario de registros. Inténtalo mañana.');
       } else {
         tx.update(bookRef(), { last: n, countInWindow: (b.countInWindow ?? 0) + 1 });
       }

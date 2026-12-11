@@ -13,10 +13,10 @@
  * No agrega campos nuevos a Firestore: las opciones elegidas se escriben dentro del texto del comentario.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, Camera, Check, Headset, ImagePlus, Loader2, Lock, MessageCircle, Send, Star, Trash2, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { STATUS_FLOW, STATUS_LABEL, flowStep, simulatedArrivalAt, simulatedDueAt } from '../../services/orderService';
-import { SIM_SHIP_AFTER_MS } from '../../config/commerce';
 import {
   CASE_REASON_LABEL,
   CASE_REASONS_BY_TYPE,
@@ -109,7 +109,7 @@ export const OrderTrackerCard: React.FC<{ order: Order; nowMs?: number }> = ({ o
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider">
         <span className="inline-flex items-center gap-2 bg-white/12 rounded-lg px-2.5 py-1">
           <span className={`w-2 h-2 rounded-full ${order.status === 'entregado' ? 'bg-emerald-300' : 'bg-[#F5DCE5]'}`} />
-          {order.status === 'entregado' ? 'Entrega completada' : 'Seguimiento automático en vivo'}
+          {order.status === 'entregado' ? 'Entrega completada' : 'Seguimiento de tu pedido'}
         </span>
         <span className="text-white/75 font-mono normal-case tracking-normal">{order.code}</span>
       </div>
@@ -163,7 +163,7 @@ export const OrderTrackerCard: React.FC<{ order: Order; nowMs?: number }> = ({ o
         </ol>
       </div>
       <p className="text-[11px] text-white/70">
-        Seguimiento simulado de demostración ({Math.round(SIM_SHIP_AFTER_MS / 1000)} segundos entre etapas). Avanza automáticamente sin recargar la página.
+        El estado de tu pedido se actualiza automáticamente en esta pantalla.
       </p>
     </div>
   );
@@ -497,7 +497,7 @@ export const RateButton: React.FC<{
           <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
           {reviewedAll ? 'Editar calificación' : 'Califica tu pedido'}
         </button>
-        {(reviewedAll || hasReviews) && onDeleteReview && (
+        {Boolean(hasReviews) && onDeleteReview && (
           <button
             type="button"
             onClick={onDeleteReview}
@@ -517,7 +517,7 @@ export const DeleteReviewModal: React.FC<{
   order: Order;
   reviews: ProductReview[];
   onClose: () => void;
-  onDeleted: () => void;
+  onDeleted: (deleted: ProductReview) => void;
 }> = ({ order, reviews, onClose, onDeleted }) => {
   const { user } = useAuth();
   const [selectedProductId, setSelectedProductId] = useState<string>(reviews[0]?.productId || '');
@@ -543,7 +543,7 @@ export const DeleteReviewModal: React.FC<{
     setError(null);
     try {
       await deleteMyReview(user.uid, target.productId);
-      onDeleted();
+      onDeleted(target);
       onClose();
     } catch (e) {
       setError(supportError(e));
@@ -552,9 +552,11 @@ export const DeleteReviewModal: React.FC<{
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" data-testid="delete-review-modal">
-      <div className="w-full max-w-sm bg-white rounded-2xl border border-[#E9E9EC] shadow-xl p-6 space-y-4">
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[110] bg-[#102B50]/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" data-testid="delete-review-modal">
+      <div className="w-full max-w-sm max-h-[90vh] overflow-y-auto bg-white rounded-2xl border border-[#E9E9EC] shadow-2xl p-6 space-y-4">
         <div className="space-y-1.5">
           <h3 className="font-editorial text-xl font-semibold text-[#102B50]">¿Eliminar tu reseña?</h3>
           <p className="text-sm text-gray-600">Esta acción no se puede deshacer.</p>
@@ -624,7 +626,8 @@ export const DeleteReviewModal: React.FC<{
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

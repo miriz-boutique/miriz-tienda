@@ -1132,7 +1132,7 @@ export const AdminPreview: React.FC = () => {
               )}
               <ModuleStatus kind="pendiente">
                 <b>Pedidos: activos (C1).</b> Antes de crear un pedido se revalidan precio, stock y estado con el catálogo, y al confirmarlo
-                se vuelve a verificar y se descuenta el stock. Pagos en modo demostración: no se procesan cobros ni se guardan datos de pago.
+                se vuelve a verificar y se descuenta el stock. No se guardan datos de pago.
               </ModuleStatus>
               {tokenAuthTimeMs !== null && (
                 <p className="text-[11px] text-gray-500" data-testid="token-window">

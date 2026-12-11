@@ -57,7 +57,7 @@ export const TransferCompletion: React.FC<{ totalCents: number; code: string }> 
             hint="Puedes usar cualquier número de 4 a 20 letras o números."
             items={[{ label: 'Número de operación', value: DEMO_TEST_DATA.operationNumber }]}
             onUseAll={() => setOp(DEMO_TEST_DATA.operationNumber)}
-            useAllLabel="Usar número de prueba"
+            useAllLabel="Completar con datos de prueba"
           />
           <div className="flex flex-col sm:flex-row gap-2">
             <button
@@ -83,7 +83,7 @@ export const TransferCompletion: React.FC<{ totalCents: number; code: string }> 
       {status === 'informed' && (
         <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2.5 flex items-start gap-2" role="status" data-testid="operation-informed">
           <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-          <span>¡Gracias! Registramos tu número de operación (demostración: no se verifica ningún pago real).</span>
+          <span>¡Gracias! Registramos tu número de operación.</span>
         </p>
       )}
       {status === 'later' && (

@@ -24,7 +24,7 @@ export const ComplaintBookPage: React.FC = () => {
             Libro de Reclamaciones
           </h1>
           <p className="text-sm text-[#102B50]/75 mt-2 max-w-2xl leading-relaxed">
-            Hoja de reclamación virtual referencial para demostración académica. Al completar tu registro recibirás una constancia simulada con código correlativo.
+            Hoja de reclamación virtual. Al completar tu registro recibirás una constancia con código correlativo.
           </p>
         </div>
       </div>

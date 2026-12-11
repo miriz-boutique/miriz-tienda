@@ -49,8 +49,7 @@ export const PAYMENT_METHODS: PaymentMethodOption[] = [
 export const paymentLabel = (id: string) => PAYMENT_METHODS.find((p) => p.id === id)?.label || id;
 
 /** ÚNICA aclaración del checkout (bajo los métodos de pago). El carrito tiene la suya. */
-export const DEMO_PAYMENT_NOTE =
-  'Sitio de demostración académica: no se procesan pagos y tus datos de pago no se guardan ni se envían.';
+export const DEMO_PAYMENT_NOTE = 'Tus datos de pago no se guardan.';
 /** Se conserva el nombre anterior por compatibilidad. */
 export const SIMULATED_PAYMENT_NOTICE = DEMO_PAYMENT_NOTE;
 

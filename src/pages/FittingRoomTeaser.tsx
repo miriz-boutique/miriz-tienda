@@ -18,6 +18,7 @@ import {
   X,
   ChevronDown,
   ChevronUp,
+  User,
   UserCheck,
   Sparkles,
   Eye
@@ -86,7 +87,7 @@ export const FittingRoomTeaser: React.FC = () => {
 
 const FittingRoomTeaserContent: React.FC = () => {
   const { selectedProductId, tryOnSelection, navigateTo, showToast } = useNavigation();
-  const { addToCart } = useCart();
+  const { addToCart, setIsCartDrawerOpen } = useCart();
   const { products: catalogProducts } = useCatalog(); // MIRIZ v8: catálogo de Firestore (o respaldo)
   // MIRIZ catálogo etapa 1: las prendas que solo se prueban con un GLB validado (prod-013) no se
   // listan en el probador mientras ese GLB no esté aprobado. El resto del catálogo, igual que antes.
@@ -166,7 +167,7 @@ const FittingRoomTeaserContent: React.FC = () => {
   // MIRIZ v7: la tienda es SIEMPRE la experiencia de clienta, también para administradoras.
   // Las herramientas técnicas (modelos de prueba, información del visor) viven en el
   // Portal administrativo › "Probador técnico".
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   // MIRIZ M1.1: los avatares se guardan junto a la cuenta a la que pertenecen (avatarsUid) y solo se
   // muestran si esa cuenta es la actual. Así, al cerrar sesión o cambiar de cuenta, ni un solo cuadro
   // muestra el avatar de la cuenta anterior.
@@ -208,7 +209,7 @@ const FittingRoomTeaserContent: React.FC = () => {
   // ===== MIRIZ B47 · «Guardar mi avatar» del visor → perfil de la clienta (colección avatars, máx. 3) =====
   const [saveChoice, setSaveChoice] = useState<{ snapshot: any; avatars: UserAvatar[] } | null>(null);
   const [saveBusy, setSaveBusy] = useState<boolean>(false);
-  const authPurposeRef = useRef<'customize' | 'save'>('customize');
+  const authPurposeRef = useRef<'customize' | 'save' | 'banner'>('customize');
   const visorSaveRef = useRef<(snapshot: any) => void>(() => {});
   const loadedVisorAvatarRef = useRef<string>('');
 
@@ -288,10 +289,15 @@ const FittingRoomTeaserContent: React.FC = () => {
         }
         let message = '';
         if (added.length) message = `Agregado al carrito: ${added.join(', ')}.`;
-        if (demo.length) message += `${message ? ' ' : ''}${demo.join(', ')}: prenda de demostración, no forma parte del catálogo.`;
+        if (demo.length) message += `${message ? ' ' : ''}${demo.join(', ')}: prenda solo de exhibición, no forma parte del catálogo.`;
         if (problems.length) message += `${message ? ' ' : ''}${problems.join('. ')}.`;
         postToVisor({ type: 'added', ok: added.length > 0, message });
-        if (added.length) showToast(`Agregado al carrito: ${added.join(', ')}.`);
+        if (added.length) {
+          showToast(`Agregado al carrito: ${added.join(', ')}.`, {
+            actionLabel: 'Ver carrito',
+            onAction: () => setIsCartDrawerOpen(true)
+          });
+        }
         return;
       }
 
@@ -665,17 +671,37 @@ const FittingRoomTeaserContent: React.FC = () => {
     <div className="max-w-[1536px] mx-auto px-2 sm:px-5 lg:px-6 py-2 sm:py-3 space-y-2">
       {/* MIRIZ v7: la tienda no tiene entradas de archivo (ver Portal › Probador técnico) */}
 
-      {/* Botón compacto de regreso + aviso mientras carga el visor */}
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => navigateTo('colecciones')}
-          className="inline-flex items-center justify-center p-2 border border-[#E9E9EC] rounded-lg bg-white text-gray-600 hover:text-[#102B50] hover:border-[#102B50] transition-colors cursor-pointer"
-          title="Volver a colecciones"
-          aria-label="Volver a colecciones"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </button>
+      {/* Botón compacto de regreso + aviso discreto de sesión + carga del visor */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={() => navigateTo('colecciones')}
+            className="inline-flex items-center justify-center p-2 border border-[#E9E9EC] rounded-lg bg-white text-gray-600 hover:text-[#102B50] hover:border-[#102B50] transition-colors cursor-pointer shrink-0"
+            title="Volver a colecciones"
+            aria-label="Volver a colecciones"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+
+          {!authLoading && !user && (
+            <div className="flex items-center gap-2 bg-white border border-[#E9E9EC] rounded-lg px-2.5 py-1.5 text-[11px] sm:text-xs text-[#102B50]/80 min-w-0">
+              <User className="w-3.5 h-3.5 text-[#102B50] shrink-0 hidden sm:block" />
+              <span className="sm:hidden truncate">Guarda tu avatar y medidas</span>
+              <span className="hidden sm:inline">Inicia sesión para guardar tu avatar y medidas.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  authPurposeRef.current = 'banner';
+                  setIsAuthModalOpen(true);
+                }}
+                className="px-2.5 py-0.5 rounded bg-[#FAF8F5] hover:bg-[#102B50] text-[#102B50] hover:text-[#FAF8F5] border border-[#102B50]/20 font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                Iniciar sesión
+              </button>
+            </div>
+          )}
+        </div>
 
         {!visorReady && !visorTimedOut ? (
           <div className="inline-flex items-center gap-2 bg-[#FAF8F5] border border-[#E9E9EC] px-3 py-1.5 rounded-lg text-xs text-[#102B50] font-medium">
@@ -827,6 +853,10 @@ const FittingRoomTeaserContent: React.FC = () => {
         message="Inicia sesión para personalizar y guardar tu avatar. Tu prenda, color y talla se mantienen."
         onSuccess={() => {
           setIsAuthModalOpen(false);
+          if (authPurposeRef.current === 'banner') {
+            authPurposeRef.current = 'customize';
+            return;
+          }
           if (authPurposeRef.current === 'save') {
             authPurposeRef.current = 'customize';
             showToast('Sesión iniciada. Pulsa de nuevo «Guardar mi avatar».');

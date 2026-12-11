@@ -81,15 +81,10 @@ service cloud.firestore {
       return i >= a.size()
         || b[i] == a[i]
         || (b[i] is map && a[i] is map
-            && b[i].keys().hasOnly(['id', 'productId', 'colorName', 'colorHex', 'size', 'price', 'stock', 'sku'])
-            && b[i].keys().toSet() == a[i].keys().toSet()
-            && b[i].get('id', null) == a[i].get('id', null)
-            && b[i].get('productId', null) == a[i].get('productId', null)
-            && b[i].get('colorName', null) == a[i].get('colorName', null)
-            && b[i].get('colorHex', null) == a[i].get('colorHex', null)
-            && b[i].get('size', null) == a[i].get('size', null)
-            && b[i].get('price', null) == a[i].get('price', null)
-            && b[i].get('sku', null) == a[i].get('sku', null)
+            && 'stock' in a[i]
+            && a[i].stock is number
+            && b[i].diff(a[i]).affectedKeys().hasOnly(['stock'])
+            && 'stock' in b[i]
             && b[i].stock is int
             && b[i].stock >= 0
             && b[i].stock <= a[i].stock);
@@ -100,7 +95,7 @@ service cloud.firestore {
         && a.status in ['activo', 'sin_stock']
         && b.diff(a).affectedKeys().hasOnly(['variants'])
         && a.variants is list && b.variants is list
-        && a.variants.size() <= 36
+        && a.variants.size() <= 48
         && b.variants.size() == a.variants.size()
         && variantOk(a.variants, b.variants, 0) &&
         variantOk(a.variants, b.variants, 1) &&
@@ -137,7 +132,19 @@ service cloud.firestore {
         variantOk(a.variants, b.variants, 32) &&
         variantOk(a.variants, b.variants, 33) &&
         variantOk(a.variants, b.variants, 34) &&
-        variantOk(a.variants, b.variants, 35);
+        variantOk(a.variants, b.variants, 35) &&
+        variantOk(a.variants, b.variants, 36) &&
+        variantOk(a.variants, b.variants, 37) &&
+        variantOk(a.variants, b.variants, 38) &&
+        variantOk(a.variants, b.variants, 39) &&
+        variantOk(a.variants, b.variants, 40) &&
+        variantOk(a.variants, b.variants, 41) &&
+        variantOk(a.variants, b.variants, 42) &&
+        variantOk(a.variants, b.variants, 43) &&
+        variantOk(a.variants, b.variants, 44) &&
+        variantOk(a.variants, b.variants, 45) &&
+        variantOk(a.variants, b.variants, 46) &&
+        variantOk(a.variants, b.variants, 47);
     }
 
     // Users Collection (Every new registration MUST be 'cliente')
@@ -224,7 +231,8 @@ service cloud.firestore {
     // Montos en céntimos (enteros). Las reglas no recorren las líneas del pedido: el precio y el stock
     // se validan en la app dentro de la transacción de compra.
     function isValidNewOrder(orderId, d) {
-      return d.keys().hasOnly(['id', 'code', 'userId', 'customerName', 'customerEmail', 'items', 'productIds',
+      return isValidId(orderId)
+        && d.keys().hasOnly(['id', 'code', 'userId', 'customerName', 'customerEmail', 'items', 'productIds',
                                'shippingAddress', 'shippingMethod', 'paymentMethod', 'paymentSimulated',
                                'subtotalCents', 'shippingCents', 'totalCents', 'status', 'statusHistory',
                                'stockApplied', 'confirmedAt', 'createdAt', 'updatedAt'])

@@ -18,6 +18,19 @@ export type PageRoute =
   | 'checkout' // MIRIZ C1: finalizar compra
   | 'libro-reclamaciones'; // Libro de Reclamaciones (demostración académica)
 
+export interface ToastOptions {
+  actionLabel?: string;
+  onAction?: () => void;
+  durationMs?: number;
+}
+
+export interface ToastState {
+  id: number;
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
 interface NavigationContextType {
   currentPage: PageRoute;
   selectedProductId: string | null;
@@ -43,8 +56,9 @@ interface NavigationContextType {
     }
   ) => void;
   setSearchQuery: (query: string) => void;
-  toast: string | null;
-  showToast: (msg: string) => void;
+  toast: ToastState | null;
+  showToast: (msg: string, options?: ToastOptions) => void;
+  dismissToast: () => void;
 }
 
 const NavigationContext = createContext<NavigationContextType | undefined>(undefined);
@@ -89,7 +103,9 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [tryOnSelection, setTryOnSelection] = useState<
     { productId: string; colorName?: string; size?: string } | null
   >(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastIdRef = React.useRef(0);
+  const toastTimerRef = React.useRef<number | null>(null);
 
   const clearPendingDeepLink = useCallback(() => {
     setPendingDeepLink(null);
@@ -104,11 +120,30 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
   }, []);
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => {
-      setToast((current) => (current === msg ? null : current));
-    }, 3000);
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
+  }, []);
+
+  const showToast = useCallback((msg: string, options?: ToastOptions) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    const id = ++toastIdRef.current;
+    setToast({
+      id,
+      message: msg,
+      actionLabel: options?.actionLabel,
+      onAction: options?.onAction
+    });
+    const duration = options?.durationMs ?? (options?.actionLabel ? 4200 : 3000);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast((current) => (current?.id === id ? null : current));
+      toastTimerRef.current = null;
+    }, duration);
   }, []);
 
   const navigateTo = useCallback(
@@ -165,7 +200,8 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         navigateTo,
         setSearchQuery,
         toast,
-        showToast
+        showToast,
+        dismissToast
       }}
     >
       {children}

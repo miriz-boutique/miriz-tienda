@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, BookOpen, Check, CheckCircle2, Copy, Printer, RotateCcw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import {
-  COMPLAINT_DEMO_DATA_WARNING,
   COMPLAINT_DEMO_NOTICE,
   COMPLAINT_KIND_HELP,
   COMPLAINT_KIND_LABEL,
@@ -164,7 +163,7 @@ export const ComplaintBookForm: React.FC<Props> = ({ onSuccess, compact = false 
             </div>
             <div>
               <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
-                Constancia de registro simulado
+                Constancia de registro
               </span>
               <h3 className="font-editorial text-2xl font-semibold text-[#102B50]">
                 Hoja registrada en Libro de Reclamaciones
@@ -175,7 +174,7 @@ export const ComplaintBookForm: React.FC<Props> = ({ onSuccess, compact = false 
           <div className="bg-[#FAF8F5] border border-[#E9E9EC] rounded-xl px-4 py-2.5 flex items-center gap-3 self-start sm:self-auto">
             <div>
               <span className="block text-[10px] uppercase tracking-wider text-gray-500 font-semibold">
-                N.º de registro demo
+                N.º de registro
               </span>
               <span className="font-mono text-base font-bold text-[#102B50]" data-testid="complaint-receipt-code">
                 {receipt.displayCode}
@@ -219,7 +218,7 @@ export const ComplaintBookForm: React.FC<Props> = ({ onSuccess, compact = false 
 
           <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E9E9EC] space-y-1.5">
             <div className="font-semibold text-[#102B50] uppercase tracking-wider text-[10px]">
-              Consumidor(a) · Datos de prueba
+              Consumidor(a)
             </div>
             <div className="font-semibold text-[#102B50]">{receipt.entry.consumer.fullName}</div>
             <div className="text-gray-600">{receipt.entry.consumer.email} · {receipt.entry.consumer.phone}</div>
@@ -279,18 +278,14 @@ export const ComplaintBookForm: React.FC<Props> = ({ onSuccess, compact = false 
       className={`bg-white rounded-2xl border border-[#E9E9EC] ${compact ? 'p-5 sm:p-6' : 'p-6 sm:p-8'} shadow-xs space-y-6`}
       data-testid="complaint-form"
     >
-      {/* Academic Demo Disclaimer */}
       <div className="rounded-xl bg-[#FAF8F5] border border-[#102B50]/20 p-4 space-y-2">
         <div className="flex items-center gap-2 text-[#102B50]">
           <BookOpen className="w-4 h-4 flex-shrink-0" />
           <span className="text-xs font-bold uppercase tracking-wider">
-            Libro de Reclamaciones · Demostración académica
+            Libro de Reclamaciones Virtual
           </span>
         </div>
         <p className="text-xs text-[#102B50]/85 leading-relaxed">{COMPLAINT_DEMO_NOTICE}</p>
-        <p className="text-[11px] font-medium text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-          {COMPLAINT_DEMO_DATA_WARNING}
-        </p>
       </div>
 
       {/* 1. Consumer details */}
@@ -300,33 +295,33 @@ export const ComplaintBookForm: React.FC<Props> = ({ onSuccess, compact = false 
         </legend>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
-            <label className={labelCls} htmlFor="lr-name">Nombre completo (de prueba) *</label>
+            <label className={labelCls} htmlFor="lr-name">Nombre completo *</label>
             <input
               id="lr-name"
               type="text"
               required
               maxLength={L.nameMax}
-              placeholder="Ej. Valeria Torres (dato ficticio)"
+              placeholder="Ej. Valeria Torres"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className={fieldCls}
             />
           </div>
           <div>
-            <label className={labelCls} htmlFor="lr-email">Correo electrónico (de prueba) *</label>
+            <label className={labelCls} htmlFor="lr-email">Correo electrónico *</label>
             <input
               id="lr-email"
               type="email"
               required
               maxLength={L.emailMax}
-              placeholder="ejemplo@correo.test"
+              placeholder="ejemplo@correo.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={fieldCls}
             />
           </div>
           <div>
-            <label className={labelCls} htmlFor="lr-phone">Teléfono / Celular (de prueba) *</label>
+            <label className={labelCls} htmlFor="lr-phone">Teléfono / Celular *</label>
             <input
               id="lr-phone"
               type="tel"
@@ -339,12 +334,12 @@ export const ComplaintBookForm: React.FC<Props> = ({ onSuccess, compact = false 
             />
           </div>
           <div className="sm:col-span-2">
-            <label className={labelCls} htmlFor="lr-address">Dirección referencial (opcional)</label>
+            <label className={labelCls} htmlFor="lr-address">Dirección (opcional)</label>
             <input
               id="lr-address"
               type="text"
               maxLength={L.addressMax}
-              placeholder="Ej. Av. Demo 123, Lima"
+              placeholder="Ej. Av. Larco 123, Lima"
               value={addressLine}
               onChange={(e) => setAddressLine(e.target.value)}
               className={fieldCls}
@@ -507,7 +502,7 @@ export const ComplaintBookForm: React.FC<Props> = ({ onSuccess, compact = false 
           data-testid="complaint-ack"
         />
         <span className="text-xs text-[#102B50] leading-relaxed">
-          Entiendo que este formulario es una <strong>demostración académica</strong> inspirada en el Libro de Reclamaciones y que la constancia generada es referencial y sin validez legal.
+          Confirmo que la información registrada en esta hoja de reclamación es verídica.
         </span>
       </label>
 
@@ -519,7 +514,7 @@ export const ComplaintBookForm: React.FC<Props> = ({ onSuccess, compact = false 
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
         <p className="text-[11px] text-gray-500">
-          Al enviar se generará un código referencial DEMO-LR-AAAA-XXXXXX y su constancia en pantalla.
+          Al enviar se generará tu código de registro y constancia en pantalla.
         </p>
         <button
           type="submit"

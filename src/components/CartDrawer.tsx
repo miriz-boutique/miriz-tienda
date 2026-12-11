@@ -1,18 +1,23 @@
-import React from 'react';
-import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, User } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useNavigation } from '../context/NavigationContext';
+import { useAuth } from '../context/AuthContext';
+import { AuthModal } from './AuthModal';
 
 export const CartDrawer: React.FC = () => {
   const {
     items,
     removeFromCart,
     updateQuantity,
+    cartCount,
     subtotal,
     isCartDrawerOpen,
     setIsCartDrawerOpen
   } = useCart();
   const { navigateTo } = useNavigation();
+  const { user, loading: authLoading } = useAuth();
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
   if (!isCartDrawerOpen) return null;
 
@@ -41,7 +46,7 @@ export const CartDrawer: React.FC = () => {
                 Tu Carrito
               </h2>
               <span className="text-xs text-gray-500 font-mono">
-                ({items.length} {items.length === 1 ? 'artículo' : 'artículos'})
+                ({cartCount} {cartCount === 1 ? 'artículo' : 'artículos'})
               </span>
             </div>
             <button
@@ -52,6 +57,22 @@ export const CartDrawer: React.FC = () => {
               <X className="w-5 h-5" />
             </button>
           </div>
+
+          {!authLoading && !user && (
+            <div className="px-5 sm:px-6 py-2.5 bg-[#FAF8F5] border-b border-[#E9E9EC] flex items-center justify-between gap-2.5 text-[11px] text-[#102B50]/80">
+              <span className="flex items-center gap-1.5 min-w-0 leading-snug">
+                <User className="w-3.5 h-3.5 text-[#102B50] shrink-0" />
+                <span>Inicia sesión para guardar tu carrito y comprar más rápido.</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsAuthModalOpen(true)}
+                className="px-2.5 py-1 rounded-md bg-white hover:bg-[#102B50] text-[#102B50] hover:text-[#FAF8F5] border border-[#102B50]/20 font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                Iniciar sesión
+              </button>
+            </div>
+          )}
 
           {/* Items list */}
           <div className="flex-1 overflow-y-auto px-6 py-4 divide-y divide-[#E9E9EC]/70">
@@ -194,14 +215,16 @@ export const CartDrawer: React.FC = () => {
                   Seguir comprando
                 </button>
               </div>
-
-              <p className="text-[11px] text-gray-400 text-center">
-                Demostración académica · No se realizan cargos reales
-              </p>
             </div>
           )}
         </div>
       </div>
+
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        message="Inicia sesión para guardar tu carrito y confirmar tus pedidos."
+      />
     </div>
   );
 };

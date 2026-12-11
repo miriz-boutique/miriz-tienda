@@ -38,7 +38,6 @@ export const BankDetails: React.FC<{ totalCents: number; code?: string }> = ({ t
     <div className="rounded-xl border border-[#E9E9EC] bg-[#FAF8F5] p-2.5 sm:p-3 space-y-2" data-testid="bank-details">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold text-[#102B50]">Datos para transferir</span>
-        <span className="text-[10px] font-medium text-gray-500 bg-white border border-[#E9E9EC] rounded px-1.5 py-0.5 whitespace-nowrap" data-testid="bank-demo-badge">Datos de demostración</span>
       </div>
       <dl className="divide-y divide-[#E9E9EC]">
         {rows.map(([k, v, mono]) => {
@@ -64,7 +63,7 @@ export const TransferSteps: React.FC<{ totalCents: number; code?: string }> = ({
       code ? 'Ingresa a tu banca por internet.' : 'Confirma tu pedido para recibir tu número de pedido.',
       <>Transfiere <b className="font-mono">{formatSoles(totalCents)}</b> a la cuenta indicada.</>,
       code ? <>Escribe <b className="font-mono">{code}</b> como referencia.</> : 'Usa tu número de pedido como referencia.',
-      'Informa tu número de operación (demostración: no se verifica ningún pago real).'
+      'Informa tu número de operación.'
     ]}
   />
 );
@@ -75,7 +74,7 @@ export const OrderPaymentInstructions: React.FC<{ method: PaymentMethodId; total
     return (
       <div className="flex gap-3 items-start text-xs text-gray-700 leading-relaxed">
         <Smartphone className="w-5 h-5 text-[#102B50] flex-shrink-0" />
-        <span>Ingresaste los datos de {WALLET_NAME[method]} al comprar. No necesitas hacer nada más: es un pago de demostración y no se realizó ningún cobro real.</span>
+        <span>Ingresaste los datos de {WALLET_NAME[method]} al comprar. No necesitas hacer nada más.</span>
       </div>
     );
   }
@@ -90,7 +89,7 @@ export const OrderPaymentInstructions: React.FC<{ method: PaymentMethodId; total
   return (
     <div className="flex gap-3 items-start text-xs text-gray-700 leading-relaxed">
       <CreditCard className="w-5 h-5 text-[#102B50] flex-shrink-0" />
-      <span>Ingresaste los datos de tu tarjeta al comprar. No necesitas hacer nada más: es un pago de demostración y no se realizó ningún cobro real.</span>
+      <span>Ingresaste los datos de tu tarjeta al comprar. No necesitas hacer nada más.</span>
     </div>
   );
 };

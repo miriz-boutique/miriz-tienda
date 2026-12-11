@@ -127,7 +127,7 @@ export const Footer: React.FC = () => {
                   data-testid="footer-complaint-book"
                 >
                   <BookOpen className="w-4 h-4 flex-shrink-0" />
-                  <span>Libro de Reclamaciones (Demo)</span>
+                  <span>Libro de Reclamaciones</span>
                 </button>
               </li>
               {/* MIRIZ v7: el acceso al Portal administrativo está en Mi cuenta (solo administradoras) */}

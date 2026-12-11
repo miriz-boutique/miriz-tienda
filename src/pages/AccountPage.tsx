@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   User as UserIcon, 
   ShoppingBag, 
@@ -1242,7 +1243,7 @@ const confirmDeleteAvatar = async () => {
                   Soporte, Cambios y Devoluciones
                 </h2>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Revisa tus solicitudes, políticas de cambios y el Libro de Reclamaciones (Demostración académica).
+                  Revisa tus solicitudes, políticas de cambios y el Libro de Reclamaciones.
                 </p>
               </div>
 
@@ -1255,10 +1256,10 @@ const confirmDeleteAvatar = async () => {
                     </div>
                     <div>
                       <h3 className="font-editorial text-xl font-semibold text-[#102B50]">
-                        Libro de Reclamaciones (Demostración académica)
+                        Libro de Reclamaciones
                       </h3>
                       <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">
-                        Registra un reclamo o queja referencial y obtén tu constancia simulada al instante.
+                        Registra un reclamo o queja y obtén tu constancia al instante.
                       </p>
                     </div>
                   </div>
@@ -1278,7 +1279,7 @@ const confirmDeleteAvatar = async () => {
                   <div className="pt-2">
                     <ComplaintBookForm
                       compact
-                      onSuccess={(r) => showToast(`Constancia ${r.displayCode} registrada (demo).`)}
+                      onSuccess={(r) => showToast(`Constancia ${r.displayCode} registrada.`)}
                     />
                   </div>
                 )}
@@ -1364,14 +1365,14 @@ const confirmDeleteAvatar = async () => {
           onSaved={handleAvatarSaved}
         />
       )}
-      {avatarPendingDelete && (
+      {avatarPendingDelete && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[110] bg-[#102B50]/50 backdrop-blur-xs flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-avatar-title"
         >
-          <div className="w-full max-w-sm bg-white rounded-2xl border border-[#E9E9EC] shadow-xl p-6">
+          <div className="w-full max-w-sm max-h-[90vh] overflow-y-auto bg-white rounded-2xl border border-[#E9E9EC] shadow-2xl p-6">
             <h3
               id="delete-avatar-title"
               className="font-editorial text-xl font-semibold text-[#102B50]"
@@ -1405,7 +1406,8 @@ const confirmDeleteAvatar = async () => {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -566,7 +566,7 @@ export const CheckoutPage: React.FC = () => {
               <b className="text-[#102B50] text-sm text-right" data-testid="done-payment-label">{pm.label}</b>
             </div>
             <p className="text-xs text-gray-600 leading-relaxed" data-testid="done-payment-demo">
-              Pago de demostración: no se realizó ningún cobro real. Puedes seguir el estado de tu pedido en Mis pedidos.
+              Puedes seguir el estado de tu pedido en Mis pedidos.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">

@@ -169,8 +169,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ];
       }
     });
-
-    setIsCartDrawerOpen(true);
   };
 
   const removeFromCart = (itemId: string) => {
